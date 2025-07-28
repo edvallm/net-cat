@@ -7,7 +7,6 @@ import (
 	"net"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +16,15 @@ const (
 	defaultMaxClients = 10
 	defaultPort       = "8989"
 )
+
+// type Group struct {
+// 	name         string
+// 	clients      map[net.Conn]Client
+// 	clientsMutex sync.Mutex
+// 	history      []string
+// 	historyMutex sync.Mutex
+// 	maxClients   int
+// }
 
 type Client struct {
 	name string
@@ -33,6 +41,7 @@ type Server struct {
 	history      []string
 	historyMutex sync.Mutex
 	maxClients   int
+	//groups       map[string]Group
 }
 
 func NewServer(port string) *Server {
@@ -42,6 +51,7 @@ func NewServer(port string) *Server {
 		msgch:      make(chan string, 10),
 		clients:    make(map[net.Conn]Client),
 		maxClients: 10,
+		//groups:     make(map[string]Group),
 	}
 }
 
@@ -124,34 +134,29 @@ func (server *Server) handleClient(conn net.Conn) {
 		conn.Write(data)
 	}
 
-	scanner := bufio.NewScanner(conn)
 	name := ""
+	client := Client{name: name, conn: conn}
+	scanner := bufio.NewScanner(conn)
 
 	for name == "" {
 		if !scanner.Scan() {
 			continue
 		}
 		name = strings.TrimSpace(scanner.Text())
-		if name == "" {
-			conn.Write([]byte("Name cannot be empty.\n[ENTER YOUR NAME]: \n"))
+
+		if server.nameClient(name, &client) {
+			break
 		} else {
-			server.clientsMutex.Lock()
-			for _, c := range server.clients {
-				if c.name == name {
-					conn.Write([]byte("Name already taken.\n[ENTER YOUR NAME]: \n"))
-					name = ""
-					break
-				}
-			}
-			server.clientsMutex.Unlock()
+			conn.Write([]byte("[ENTER YOUR NAME]: \n"))
+			name = ""
 		}
 	}
-
-	client := Client{name: name, conn: conn}
 
 	server.clientsMutex.Lock()
 	server.clients[conn] = client
 	server.clientsMutex.Unlock()
+
+	// server.createOrSwitchGroup("general")
 
 	server.sendHistory(conn)
 
@@ -162,15 +167,66 @@ func (server *Server) handleClient(conn net.Conn) {
 		if text == "" {
 			continue
 		}
-		msg := formatMessage(name, text)
-		server.saveMessage(msg)
-		server.msgch <- msg
+
+		if strings.HasPrefix(text, "/name ") {
+			previousName := client.name
+			name = text[len("/name "):]
+			if server.nameClient(name, &client) {
+				server.announce(fmt.Sprintf("%s has changed name to %s", previousName, name))
+			} else {
+				conn.Write([]byte("Could not change name.\n"))
+			}
+		} else if strings.HasPrefix(text, "/join ") {
+			fmt.Println("todo join")
+		} else {
+			msg := formatMessage(client.name, text)
+			server.saveMessage(msg)
+			server.msgch <- msg
+		}
 	}
 
 	server.clientsMutex.Lock()
 	delete(server.clients, conn)
 	server.clientsMutex.Unlock()
 	server.announce(fmt.Sprintf("%s has left the chat", name))
+}
+
+// func (server *Server) createOrSwitchGroup(groupName string) *Group {
+// 	if group, exists := server.groups[groupName]; exists {
+// 		return &group
+// 	}
+
+// 	newGroup := &Group{
+// 		name:       groupName,
+// 		clients:    make(map[net.Conn]Client),
+// 		maxClients: server.maxClients,
+// 	}
+// 	server.groups[groupName] = *newGroup
+// 	return newGroup
+// }
+
+func (server *Server) nameClient(name string, client *Client) bool {
+	if name == "" {
+		client.conn.Write([]byte("Name cannot be empty.\n"))
+		return false
+	}
+	if name == client.name {
+		client.conn.Write([]byte("New name cannot be the same as previous name.\n"))
+		return false
+	}
+
+	server.clientsMutex.Lock()
+	for _, c := range server.clients {
+		if c.name == name {
+			server.clientsMutex.Unlock()
+			client.conn.Write([]byte("Name already taken.\n"))
+			return false
+		}
+	}
+	server.clientsMutex.Unlock()
+
+	client.name = name
+	return true
 }
 
 func formatMessage(name, message string) string {
@@ -205,7 +261,8 @@ func main() {
 	if len(args) == 0 {
 		port = defaultPort
 	} else if len(args) == 1 {
-		p, err := strconv.Atoi(args[0])
+		var p int
+		_, err := fmt.Sscanf(args[0], "%d", &p)
 		if err != nil || p < 1024 || p > 65536 {
 			fmt.Printf("[WARNING]: Invalid port %s\n", args[0])
 			port = defaultPort
@@ -218,7 +275,7 @@ func main() {
 	}
 
 	server := NewServer(port)
-	fmt.Printf("Listening to port %s\n", port)
+	fmt.Printf("Listening to port: %s\n", port)
 
 	err := server.Start()
 	if err != nil {
