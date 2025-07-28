@@ -9,7 +9,7 @@ import (
 func appendToLog(group, msg string) {
 	date := time.Now().Format("2006-01-02") // e.g., 2025-07-28
 	dir := fmt.Sprintf("chatlog/%s", group)
-	filename := fmt.Sprintf("%s/%s.txt", dir, date)
+	filename := fmt.Sprintf("%s/%s.log", dir, date)
 
 	// Create directory if not exists
 	err := os.MkdirAll(dir, 0755)
