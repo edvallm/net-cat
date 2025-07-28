@@ -27,6 +27,12 @@ func StartServer() {
 		fmt.Println("no port provided, using default port 8989")
 	}
 
+	chatServer := &Server{
+		Groups:       make(map[string]map[net.Conn]*Client),
+		ClientGroups: make(map[net.Conn]string),
+		GroupHistory: make(map[string][]string),
+	}
+
 	listener, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		fmt.Println("error starting server:", err)
@@ -43,15 +49,15 @@ func StartServer() {
 			continue
 		}
 
-		mu.Lock()
-		if clientCount >= 10 {
-			mu.Unlock()
+		chatServer.Mu.Lock()
+		if chatServer.ClientCount >= 10 {
+			chatServer.Mu.Unlock()
 			conn.Write([]byte("server full. try again later.\n"))
 			conn.Close()
 			continue
 		}
-		mu.Unlock()
+		chatServer.Mu.Unlock()
 
-		go handleClient(conn)
+		go chatServer.handleClient(conn)
 	}
 }
