@@ -10,10 +10,10 @@ type Client struct {
 	Name string
 }
 
-var (
-	groups       = make(map[string]map[net.Conn]*Client)
-	clientGroups = make(map[net.Conn]string)
-	groupHistory = make(map[string][]string)
-	clientCount  int
-	mu           sync.Mutex
-)
+type Server struct {
+	Groups       map[string]map[net.Conn]*Client // groupName → (conn → Client)
+	ClientGroups map[net.Conn]string             // conn → groupName
+	GroupHistory map[string][]string             // groupName → messages
+	ClientCount  int
+	Mu           sync.Mutex
+}
