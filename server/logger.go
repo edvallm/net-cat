@@ -1,0 +1,30 @@
+package server
+
+import (
+	"fmt"
+	"os"
+	"time"
+)
+
+func appendToLog(group, msg string) {
+	date := time.Now().Format("2006-01-02") // e.g., 2025-07-28
+	dir := fmt.Sprintf("chatlog/%s", group)
+	filename := fmt.Sprintf("%s/%s.txt", dir, date)
+
+	// Create directory if not exists
+	err := os.MkdirAll(dir, 0755)
+	if err != nil {
+		fmt.Println("error creating log directory:", err)
+		return
+	}
+
+	// Open file for append
+	f, err := os.OpenFile(filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		fmt.Println("error writing to log file:", err)
+		return
+	}
+	defer f.Close()
+
+	_, _ = f.WriteString(msg)
+}
