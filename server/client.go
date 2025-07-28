@@ -212,7 +212,8 @@ func (s *Server) handleClient(conn net.Conn) {
 
 		// 🔁 /clear
 		if msg == "/clear" {
-			client.Conn.Write([]byte("\033[H\033[2J")) // clear screen
+			client.Conn.Write([]byte("\033[3J\033[H\033[2J"))
+			// clear screen
 			continue
 		}
 
