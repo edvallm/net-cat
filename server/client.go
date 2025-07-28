@@ -224,9 +224,9 @@ func (s *Server) handleClient(conn net.Conn) {
 			delete(s.ClientGroups, conn)
 			s.ClientCount--
 			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
+			s.Mu.Unlock()
 			s.broadcastToGroup(leaveMsg, group)
 			appendToLog(group, leaveMsg)
-			s.Mu.Unlock()
 
 			client.Conn.Write([]byte("👋 Disconnected from server. Goodbye!\n"))
 			return
