@@ -23,14 +23,24 @@ A project that reimplements NetCat as a **multi-client TCP group chat server** i
 - Usage instruction handling
 - Supports multiple groups in parallel
 - Auto message timestamping
+- **Optional color mode** with `--color` or `-c` flag
+- Each user is assigned a **unique color**
 
 ## 🚀 Usage
 
 ### Run server:
 
 ```bash
+go run . [port] [--color|-c]
+
 go run .                # Default port 8989
 go run . 2525           # Custom port 2525
+
+go run . --color        # Default port (8989) with colored output
+go run . -c             # Same as above, short flag
+
+go run . 2525 --color   # Custom port with colored output
+go run . 2525 -c        # Same as above, short flag
 ```
 
 ### Connect client:
@@ -49,7 +59,7 @@ nc localhost 8989
 
 ```bash
 go run . 2525 localhost
-# Output: [USAGE]: ./TCPChat $port
+# Output: [USAGE]: ./TCPChat $port [--color|-c]
 ```
 
 ## 📂 Log Directory Structure
@@ -88,6 +98,7 @@ chatlog/
 - [x] Organized logging per group per day
 - [x] Good concurrency practices with goroutines and mutexes
 - [x] Only allowed Go packages used
+- [x] Optional color mode with `--color` or `-c`
 
 ## 👨‍💻 Tech Stack
 

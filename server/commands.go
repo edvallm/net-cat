@@ -38,7 +38,7 @@ func (s *Server) ChangeName(client Client, name string) {
 	renameMsg := fmt.Sprintf("[%s] %s changed their name to %s\n",
 		time.Now().Format("2006-01-02 15:04:05"), oldName, name)
 	group := s.ClientGroups[client.Conn]
-	s.broadcastToGroup(renameMsg, group)
+	s.broadcastToGroup(renameMsg, group, "namechange")
 	appendToLog(group, renameMsg)
 }
 
@@ -58,8 +58,8 @@ func (s *Server) JoinGroup(client Client, groupname string) {
 	s.Groups[newGroup][client.Conn] = &client
 	s.ClientGroups[client.Conn] = newGroup
 	s.Mu.Unlock()
-	s.broadcastToGroup(fmt.Sprintf("%s has left the group.\n", client.Name), oldGroup)
-	s.broadcastToGroup(fmt.Sprintf("%s has joined the group.\n", client.Name), newGroup)
+	s.broadcastToGroup(fmt.Sprintf("%s has left the group.\n", client.Name), oldGroup, "system")
+	s.broadcastToGroup(fmt.Sprintf("%s has joined the group.\n", client.Name), newGroup, "system")
 	// Terminal log
 	fmt.Printf("%s moved to group [%s]\n", client.Name, newGroup)
 	// Send group history to client
@@ -79,7 +79,7 @@ func (s *Server) Quit(client Client) {
 	s.ClientCount--
 	leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 	s.Mu.Unlock()
-	s.broadcastToGroup(leaveMsg, group)
+	s.broadcastToGroup(leaveMsg, group, "system")
 	appendToLog(group, leaveMsg)
 	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n"))
 }
@@ -134,5 +134,5 @@ func (s *Server) Message(client Client, msg string) {
 	s.GroupHistory[group] = append(s.GroupHistory[group], fullMsg)
 	appendToLog(group, fullMsg)
 	s.Mu.Unlock()
-	s.broadcastToGroup(fullMsg, group)
+	s.broadcastToGroup(fullMsg, group, "user")
 }

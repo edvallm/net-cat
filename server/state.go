@@ -6,8 +6,9 @@ import (
 )
 
 type Client struct {
-	Conn net.Conn
-	Name string
+	Conn  net.Conn
+	Name  string
+	Color string
 }
 
 type Server struct {
@@ -16,4 +17,5 @@ type Server struct {
 	GroupHistory map[string][]string             // groupName → messages
 	ClientCount  int
 	Mu           sync.Mutex
+	Color        bool
 }

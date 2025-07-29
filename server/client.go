@@ -16,7 +16,7 @@ func (s *Server) handleClient(conn net.Conn) {
 		conn.Write([]byte(welcomeMessage))
 		input, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Println("error reading name:", err)
+			printError("error reading name: " + err.Error())
 			return
 		}
 		name = strings.TrimSpace(input)
@@ -41,12 +41,10 @@ func (s *Server) handleClient(conn net.Conn) {
 		s.Mu.Unlock()
 
 		if nameTaken {
-			conn.Write([]byte("⚠️ This name is already taken. Please choose another one:\n"))
+			conn.Write([]byte("This name is already taken. Please choose another one:\n"))
 			continue
 		}
-
-		break // accepted name
-
+		break
 	}
 
 	// Default group
@@ -56,7 +54,14 @@ func (s *Server) handleClient(conn net.Conn) {
 	if s.Groups[groupName] == nil {
 		s.Groups[groupName] = make(map[net.Conn]*Client)
 	}
-	client := &Client{Conn: conn, Name: name}
+
+	colorIndex := s.ClientCount % len(userColors)
+	client := &Client{
+		Conn:  conn,
+		Name:  name,
+		Color: userColors[colorIndex],
+	}
+
 	s.Groups[groupName][conn] = client
 	s.ClientGroups[conn] = groupName
 	s.ClientCount++
@@ -66,30 +71,53 @@ func (s *Server) handleClient(conn net.Conn) {
 	client.Conn.Write([]byte("You are now in group: " + groupName + "\n\n"))
 	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
 
-	// Send chat history of the group
+	// Send chat history for the group, preserving each user's color on the prefix
 	s.Mu.Lock()
 	for _, line := range s.GroupHistory[groupName] {
+		if s.Color {
+			// Find the end of the prefix "[timestamp][name]: "
+			if idx := strings.Index(line, "]: "); idx >= 0 {
+				idx += 3 // include the "]: " in the prefix
+				prefix := line[:idx]
+				rest := line[idx:]
+
+				// Extract the sender's name and look up their color
+				sender := extractNameFromMessage(line)
+				colorCode := findClientColor(s.Groups[groupName], sender)
+				if colorCode == "" {
+					// Fallback color if none found
+					colorCode = ColorYellow
+				}
+
+				// Write the prefix in the sender's color, then the rest uncolored
+				client.Conn.Write([]byte(
+					colorCode + prefix + ColorReset + rest,
+				))
+				continue
+			}
+		}
+
+		// If color mode is off or prefix wasn't found, write the raw line
 		client.Conn.Write([]byte(line))
 	}
 	s.Mu.Unlock()
 
-	fmt.Printf("%s joined [%s] group\n", client.Name, groupName)
-	s.broadcastToGroup(fmt.Sprintf("%s has joined our chat...\n", client.Name), groupName)
+	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, groupName))
+	s.broadcastToGroup(fmt.Sprintf("%s has joined our chat\n", client.Name), groupName, "system")
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Printf("%s has left the chat\n", client.Name)
+			printWarning(fmt.Sprintf("%s has left the chat", client.Name))
 			s.Mu.Lock()
 			group := s.ClientGroups[conn]
 			delete(s.Groups[group], conn)
 			delete(s.ClientGroups, conn)
 			s.ClientCount--
-			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
-			s.broadcastToGroup(leaveMsg, group)
-			appendToLog(group, leaveMsg)
-
+			leaveMsg := fmt.Sprintf("%s has left our chat\n", client.Name)
 			s.Mu.Unlock()
+			s.broadcastToGroup(leaveMsg, group, "system")
+			appendToLog(group, leaveMsg)
 			return
 		}
 

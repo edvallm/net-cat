@@ -4,48 +4,63 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 )
 
 const defaultPort = "8989"
 
 func StartServer() {
 	port := defaultPort
-	if len(os.Args) == 2 {
-		port = os.Args[1]
-		var p int
-		_, err := fmt.Sscanf(port, "%d", &p)
-		if err != nil || p < 1024 || p > 65535 {
-			fmt.Println("[warning]: invalid port, using default port 8989")
-			port = defaultPort
+	useColor := false
+
+	// Parse os.Args manually
+	for _, arg := range os.Args[1:] {
+		if arg == "--color" || arg == "-c" {
+			useColor = true
+		} else if !strings.HasPrefix(arg, "-") {
+			port = arg
 		} else {
-			fmt.Println("using port:", port)
+			printError("[USAGE]: ./TCPChat [$port] [--color | -c]")
+			return
 		}
-	} else if len(os.Args) > 2 {
-		fmt.Println("[USAGE]: ./TCPChat $port")
-		return
-	} else {
-		fmt.Println("no port provided, using default port 8989")
 	}
 
+	// Validate port
+	var p int
+	_, err := fmt.Sscanf(port, "%d", &p)
+	if err != nil || p < 1024 || p > 65535 {
+		printWarning("invalid port, using default port 8989")
+		port = defaultPort
+	} else {
+		printInfo("🔌 using port: " + port)
+	}
+
+	if useColor {
+		printSuccess("✅ color mode: ENABLED")
+	}
+
+	// Initialize server
 	chatServer := &Server{
 		Groups:       make(map[string]map[net.Conn]*Client),
 		ClientGroups: make(map[net.Conn]string),
 		GroupHistory: make(map[string][]string),
+		Color:        useColor, // <== pass color setting to Server struct
 	}
 
+	// Start listening
 	listener, err := net.Listen("tcp", ":"+port)
 	if err != nil {
-		fmt.Println("error starting server:", err)
+		printError("error starting server: " + err.Error())
 		return
 	}
 	defer listener.Close()
 
-	fmt.Println("listening on the port :" + port)
+	printInfo("📡 Listening on port: " + port)
 
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			fmt.Println("connection error:", err)
+			printWarning("connection error: " + err.Error())
 			continue
 		}
 
