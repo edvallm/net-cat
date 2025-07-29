@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+// Look also @
+// https://dev.to/williamhgough/how-to-test-tcpudp-connections-in-go---part-1-3bga
 func TestNewServer(t *testing.T) {
 	server := NewServer("8080")
 	if server.port != "8080" {
