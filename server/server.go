@@ -44,6 +44,7 @@ func StartServer() {
 		Groups:       make(map[string]map[net.Conn]*Client),
 		ClientGroups: make(map[net.Conn]string),
 		GroupHistory: make(map[string][]string),
+		UserColors:   make(map[string]string),
 		Color:        useColor, // <== pass color setting to Server struct
 	}
 
