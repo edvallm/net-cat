@@ -17,5 +17,7 @@ type Server struct {
 	GroupHistory map[string][]string             // groupName → messages
 	ClientCount  int
 	Mu           sync.Mutex
+	Port         string
+	MaxClients   int
 	Color        bool
 }
