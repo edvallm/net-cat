@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"net"
 	"strings"
 )
 
@@ -50,11 +49,9 @@ func extractNameFromMessage(msg string) string {
 	return strings.Trim(nameWithBracket, "[]")
 }
 
-func findClientColor(clients map[net.Conn]*Client, name string) string {
-	for _, c := range clients {
-		if c.Name == name {
-			return c.Color
-		}
+func findClientColor(username string, s *Server) string {
+	if col, ok := s.UserColors[username]; ok {
+		return col
 	}
-	return "" // fallback if not found
+	return ColorYellow
 }
