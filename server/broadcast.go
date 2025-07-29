@@ -25,7 +25,7 @@ func (s *Server) broadcastToGroup(fullMsg, group, msgType string) {
 					rest := fullMsg[idx:]
 					// extract sender name
 					sender := extractNameFromMessage(fullMsg)
-					senderColor := findClientColor(s.Groups[group], sender)
+					senderColor := findClientColor(sender, s)
 					if senderColor == "" {
 						senderColor = ColorYellow // fallback
 					}
