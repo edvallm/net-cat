@@ -72,7 +72,7 @@ func (s *Server) handleClient(conn net.Conn) {
 	client.Conn.Write([]byte("✅ You are now in group: " + groupName + "\n\n"))
 	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
 
-	// Send chat history for the group, preserving each user’s color on the prefix
+	// Send chat history for the group, preserving each user's color on the prefix
 	s.Mu.Lock()
 	for _, line := range s.GroupHistory[groupName] {
 		if s.Color {
@@ -82,7 +82,7 @@ func (s *Server) handleClient(conn net.Conn) {
 				prefix := line[:idx]
 				rest := line[idx:]
 
-				// Extract the sender’s name and look up their color
+				// Extract the sender's name and look up their color
 				sender := extractNameFromMessage(line)
 				colorCode := findClientColor(s.Groups[groupName], sender)
 				if colorCode == "" {
@@ -90,7 +90,7 @@ func (s *Server) handleClient(conn net.Conn) {
 					colorCode = ColorYellow
 				}
 
-				// Write the prefix in the sender’s color, then the rest uncolored
+				// Write the prefix in the sender's color, then the rest uncolored
 				client.Conn.Write([]byte(
 					colorCode + prefix + ColorReset + rest,
 				))
@@ -98,7 +98,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			}
 		}
 
-		// If color mode is off or prefix wasn’t found, write the raw line
+		// If color mode is off or prefix wasn't found, write the raw line
 		client.Conn.Write([]byte(line))
 	}
 	s.Mu.Unlock()
