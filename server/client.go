@@ -57,12 +57,16 @@ func (s *Server) handleClient(conn net.Conn) {
 	}
 
 	colorIndex := s.ClientCount % len(userColors)
+
+	clientColor := userColors[colorIndex]
+
 	client := &Client{
 		Conn:  conn,
 		Name:  name,
 		Color: userColors[colorIndex],
 	}
 
+	s.UserColors[name] = clientColor
 	s.Groups[groupName][conn] = client
 	s.ClientGroups[conn] = groupName
 	s.ClientCount++
@@ -76,29 +80,26 @@ func (s *Server) handleClient(conn net.Conn) {
 	s.Mu.Lock()
 	for _, line := range s.GroupHistory[groupName] {
 		if s.Color {
-			// Find the end of the prefix "[timestamp][name]: "
+			// if we find a prefix "[timestamp][name]: "
 			if idx := strings.Index(line, "]: "); idx >= 0 {
-				idx += 3 // include the "]: " in the prefix
+				idx += 3 // include the "]: "
 				prefix := line[:idx]
 				rest := line[idx:]
 
-				// Extract the sender's name and look up their color
+				// figure out who sent it
 				sender := extractNameFromMessage(line)
-				colorCode := findClientColor(s.Groups[groupName], sender)
-				if colorCode == "" {
-					// Fallback color if none found
-					colorCode = ColorYellow
+				senderColor := findClientColor(sender, s)
+				if senderColor == "" {
+					senderColor = ColorYellow
 				}
 
-				// Write the prefix in the sender's color, then the rest uncolored
-				client.Conn.Write([]byte(
-					colorCode + prefix + ColorReset + rest,
-				))
+				// write colored prefix + uncolored message
+				client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
 				continue
 			}
 		}
 
-		// If color mode is off or prefix wasn't found, write the raw line
+		// fallback: just write raw line
 		client.Conn.Write([]byte(line))
 	}
 	s.Mu.Unlock()
@@ -185,8 +186,32 @@ func (s *Server) handleClient(conn net.Conn) {
 			s.broadcastToGroup(fmt.Sprintf("%s has joined the group.\n", client.Name), newGroup, "system")
 			printInfo(fmt.Sprintf("%s moved to group [%s]", client.Name, newGroup))
 
+			// ─── Send colored history after a /join ───────────────────────────────────────
 			s.Mu.Lock()
 			for _, line := range s.GroupHistory[newGroup] {
+				if s.Color {
+					// find the end of the prefix "[timestamp][name]: "
+					if idx := strings.Index(line, "]: "); idx >= 0 {
+						idx += 3 // include "]: "
+						prefix := line[:idx]
+						rest := line[idx:]
+
+						// extract sender’s name and lookup their global color
+						sender := extractNameFromMessage(line)
+						senderColor := findClientColor(sender, s)
+						if senderColor == "" {
+							senderColor = ColorYellow
+						}
+
+						// write the colored prefix + uncolored message
+						client.Conn.Write([]byte(
+							senderColor + prefix + ColorReset + rest,
+						))
+						continue
+					}
+				}
+
+				// fallback: plain history line
 				client.Conn.Write([]byte(line))
 			}
 			s.Mu.Unlock()
@@ -225,14 +250,22 @@ func (s *Server) handleClient(conn net.Conn) {
 		case msg == "/quit":
 			s.Mu.Lock()
 			group := s.ClientGroups[conn]
+
+			// Remove from server state
 			delete(s.Groups[group], conn)
 			delete(s.ClientGroups, conn)
 			s.ClientCount--
-			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 			s.Mu.Unlock()
+
+			// 1) Broadcast to the group
+			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 			s.broadcastToGroup(leaveMsg, group, "system")
 			appendToLog(group, leaveMsg)
 
+			// 2) **Log on the SERVER’s console** so you see it in your terminal
+			printInfo(fmt.Sprintf("%s disconnected (quit)", client.Name))
+
+			// 3) Tell the client goodbye, then return
 			client.Conn.Write([]byte("👋 Disconnected from server. Goodbye!\n"))
 			return
 
