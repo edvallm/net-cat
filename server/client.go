@@ -17,7 +17,7 @@ func (s *Server) handleClient(conn net.Conn) {
 		conn.Write([]byte(welcomeMessage))
 		input, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Println("error reading name:", err)
+			printError("error reading name: " + err.Error())
 			return
 		}
 		name = strings.TrimSpace(input)
@@ -25,7 +25,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			continue
 		}
 
-		// 🔍 Check if name already exists in any group
+		// Check if name already exists
 		s.Mu.Lock()
 		nameTaken := false
 		for _, groupClients := range s.Groups {
@@ -45,9 +45,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			conn.Write([]byte("⚠️ This name is already taken. Please choose another one:\n"))
 			continue
 		}
-
-		break // accepted name
-
+		break
 	}
 
 	// Default group
@@ -57,40 +55,70 @@ func (s *Server) handleClient(conn net.Conn) {
 	if s.Groups[groupName] == nil {
 		s.Groups[groupName] = make(map[net.Conn]*Client)
 	}
-	client := &Client{Conn: conn, Name: name}
+
+	colorIndex := s.ClientCount % len(userColors)
+	client := &Client{
+		Conn:  conn,
+		Name:  name,
+		Color: userColors[colorIndex],
+	}
+
 	s.Groups[groupName][conn] = client
 	s.ClientGroups[conn] = groupName
 	s.ClientCount++
 	s.Mu.Unlock()
 
-	// Welcome messages
+	// Welcome
 	client.Conn.Write([]byte("✅ You are now in group: " + groupName + "\n\n"))
 	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
 
-	// Send chat history of the group
+	// Send chat history for the group, preserving each user’s color on the prefix
 	s.Mu.Lock()
 	for _, line := range s.GroupHistory[groupName] {
+		if s.Color {
+			// Find the end of the prefix "[timestamp][name]: "
+			if idx := strings.Index(line, "]: "); idx >= 0 {
+				idx += 3 // include the "]: " in the prefix
+				prefix := line[:idx]
+				rest := line[idx:]
+
+				// Extract the sender’s name and look up their color
+				sender := extractNameFromMessage(line)
+				colorCode := findClientColor(s.Groups[groupName], sender)
+				if colorCode == "" {
+					// Fallback color if none found
+					colorCode = ColorYellow
+				}
+
+				// Write the prefix in the sender’s color, then the rest uncolored
+				client.Conn.Write([]byte(
+					colorCode + prefix + ColorReset + rest,
+				))
+				continue
+			}
+		}
+
+		// If color mode is off or prefix wasn’t found, write the raw line
 		client.Conn.Write([]byte(line))
 	}
 	s.Mu.Unlock()
 
-	fmt.Printf("%s joined [%s] group\n", client.Name, groupName)
-	s.broadcastToGroup(fmt.Sprintf("%s has joined our chat...\n", client.Name), groupName)
+	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, groupName))
+	s.broadcastToGroup(fmt.Sprintf("%s has joined our chat...\n", client.Name), groupName, "system")
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Printf("%s has left the chat\n", client.Name)
+			printWarning(fmt.Sprintf("%s has left the chat", client.Name))
 			s.Mu.Lock()
 			group := s.ClientGroups[conn]
 			delete(s.Groups[group], conn)
 			delete(s.ClientGroups, conn)
 			s.ClientCount--
 			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
-			s.broadcastToGroup(leaveMsg, group)
-			appendToLog(group, leaveMsg)
-
 			s.Mu.Unlock()
+			s.broadcastToGroup(leaveMsg, group, "system")
+			appendToLog(group, leaveMsg)
 			return
 		}
 
@@ -99,13 +127,14 @@ func (s *Server) handleClient(conn net.Conn) {
 			continue
 		}
 
-		// 🔁 /name
-		if strings.HasPrefix(msg, "/name ") {
+		switch {
+		case strings.HasPrefix(msg, "/name "):
 			newName := strings.TrimSpace(strings.TrimPrefix(msg, "/name "))
 			if newName == "" {
 				client.Conn.Write([]byte("Name cannot be empty.\n"))
-				continue
+				break
 			}
+
 			nameTaken := false
 			s.Mu.Lock()
 			for _, groupClients := range s.Groups {
@@ -122,7 +151,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			if nameTaken {
 				s.Mu.Unlock()
 				client.Conn.Write([]byte("Name is already taken.\n"))
-				continue
+				break
 			}
 			oldName := client.Name
 			client.Name = newName
@@ -131,19 +160,16 @@ func (s *Server) handleClient(conn net.Conn) {
 			renameMsg := fmt.Sprintf("[%s] %s changed their name to %s\n",
 				time.Now().Format("2006-01-02 15:04:05"), oldName, newName)
 			group := s.ClientGroups[conn]
-			s.broadcastToGroup(renameMsg, group)
+			s.broadcastToGroup(renameMsg, group, "namechange")
 			appendToLog(group, renameMsg)
 
-			continue
-		}
-
-		// 🔁 /join
-		if strings.HasPrefix(msg, "/join ") {
+		case strings.HasPrefix(msg, "/join "):
 			newGroup := strings.TrimSpace(strings.TrimPrefix(msg, "/join "))
 			if newGroup == "" {
 				client.Conn.Write([]byte("Group name cannot be empty.\n"))
-				continue
+				break
 			}
+
 			s.Mu.Lock()
 			oldGroup := s.ClientGroups[conn]
 			delete(s.Groups[oldGroup], conn)
@@ -155,23 +181,17 @@ func (s *Server) handleClient(conn net.Conn) {
 			s.ClientGroups[conn] = newGroup
 			s.Mu.Unlock()
 
-			s.broadcastToGroup(fmt.Sprintf("%s has left the group.\n", client.Name), oldGroup)
-			s.broadcastToGroup(fmt.Sprintf("%s has joined the group.\n", client.Name), newGroup)
+			s.broadcastToGroup(fmt.Sprintf("%s has left the group.\n", client.Name), oldGroup, "system")
+			s.broadcastToGroup(fmt.Sprintf("%s has joined the group.\n", client.Name), newGroup, "system")
+			printInfo(fmt.Sprintf("%s moved to group [%s]", client.Name, newGroup))
 
-			// ✅ Terminal log
-			fmt.Printf("%s moved to group [%s]\n", client.Name, newGroup)
-
-			// Send group history to client
 			s.Mu.Lock()
 			for _, line := range s.GroupHistory[newGroup] {
 				client.Conn.Write([]byte(line))
 			}
 			s.Mu.Unlock()
-			continue
-		}
 
-		// 🔁 /groups
-		if msg == "/groups" {
+		case msg == "/groups":
 			s.Mu.Lock()
 			groupList := "Available groups:\n"
 			for group := range s.Groups {
@@ -179,20 +199,14 @@ func (s *Server) handleClient(conn net.Conn) {
 			}
 			s.Mu.Unlock()
 			client.Conn.Write([]byte(groupList))
-			continue
-		}
 
-		// 🔁 /whereami
-		if msg == "/whereami" {
+		case msg == "/whereami":
 			s.Mu.Lock()
 			currentGroup := s.ClientGroups[conn]
 			s.Mu.Unlock()
 			client.Conn.Write([]byte("You are currently in group: " + currentGroup + "\n"))
-			continue
-		}
 
-		// 🔁 /who
-		if msg == "/who" {
+		case msg == "/who":
 			s.Mu.Lock()
 			group := s.ClientGroups[conn]
 			list := "Users in group [" + group + "]:\n"
@@ -201,24 +215,14 @@ func (s *Server) handleClient(conn net.Conn) {
 			}
 			s.Mu.Unlock()
 			client.Conn.Write([]byte(list))
-			continue
-		}
 
-		// 🔁 /help
-		if msg == "/help" {
+		case msg == "/help":
 			client.Conn.Write([]byte(helpMessage))
-			continue
-		}
 
-		// 🔁 /clear
-		if msg == "/clear" {
-			client.Conn.Write([]byte("\033[3J\033[H\033[2J"))
-			// clear screen
-			continue
-		}
+		case msg == "/clear":
+			client.Conn.Write([]byte(ClearScreen))
 
-		// 🔁 /quit
-		if msg == "/quit" {
+		case msg == "/quit":
 			s.Mu.Lock()
 			group := s.ClientGroups[conn]
 			delete(s.Groups[group], conn)
@@ -226,23 +230,24 @@ func (s *Server) handleClient(conn net.Conn) {
 			s.ClientCount--
 			leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 			s.Mu.Unlock()
-			s.broadcastToGroup(leaveMsg, group)
+			s.broadcastToGroup(leaveMsg, group, "system")
 			appendToLog(group, leaveMsg)
 
 			client.Conn.Write([]byte("👋 Disconnected from server. Goodbye!\n"))
 			return
+
+		default:
+			timestamp := time.Now().Format("2006-01-02 15:04:05")
+			group := s.ClientGroups[conn]
+			prefix := fmt.Sprintf("[%s][%s]:", timestamp, client.Name)
+			logLine := prefix + " " + msg + "\n"
+
+			s.Mu.Lock()
+			s.GroupHistory[group] = append(s.GroupHistory[group], logLine)
+			appendToLog(group, logLine)
+			s.Mu.Unlock()
+
+			s.broadcastToGroup(prefix+" "+msg+"\n", group, "user")
 		}
-
-		// 🔁 Regular message
-		timestamp := time.Now().Format("2006-01-02 15:04:05")
-		fullMsg := fmt.Sprintf("[%s][%s]: %s\n", timestamp, client.Name, msg)
-
-		s.Mu.Lock()
-		group := s.ClientGroups[conn]
-		s.GroupHistory[group] = append(s.GroupHistory[group], fullMsg)
-		appendToLog(group, fullMsg)
-		s.Mu.Unlock()
-
-		s.broadcastToGroup(fullMsg, group)
 	}
 }
