@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"net"
 	"os"
@@ -25,63 +24,65 @@ func StartServer(args ...string) {
 }
 
 func ParseArgs(args ...string) (string, int, bool) {
-	fs := flag.NewFlagSet("TCPChat", flag.ContinueOnError)
-	fs.SetOutput(nil)
-
-	useColor := fs.Bool("color", false, "Enable color output")
-	fs.BoolVar(useColor, "c", false, "Enable color output (shorthand)")
-
-	maxClients := fs.Int("maxclients", defaultMaxClients, "Maximum number of clients")
-	fs.IntVar(maxClients, "m", defaultMaxClients, "Maximum number of clients (shorthand)")
-
-	// Try to extract one positional port argument
 	port := defaultPort
-	remaining := []string{}
+	maxClients := defaultMaxClients
+	useColor := false
 	portSet := false
 
-	for _, arg := range args {
-		if !strings.HasPrefix(arg, "-") && !portSet {
-			var p int
-			if _, err := fmt.Sscanf(arg, "%d", &p); err == nil && p >= 1024 && p <= 65535 {
+	i := 0
+	for i < len(args) {
+		arg := args[i]
+
+		switch arg {
+		case "--color", "-c":
+			useColor = true
+			i++
+
+		case "--maxclients", "-m":
+			if i+1 >= len(args) {
+				printError("Missing value for maxclients")
+				printUsage()
+			}
+			var mc int
+			if _, err := fmt.Sscanf(args[i+1], "%d", &mc); err != nil || mc <= 0 {
+				printError("Invalid value for maxclients")
+				printUsage()
+			}
+			maxClients = mc
+			i += 2
+
+		default:
+			if strings.HasPrefix(arg, "-") {
+				printError("Unknown flag: " + arg)
+				printUsage()
+			}
+			if !portSet {
+				var p int
+				if _, err := fmt.Sscanf(arg, "%d", &p); err != nil || p < 1024 || p > 65535 {
+					printError("Invalid port number")
+					printUsage()
+				}
 				port = arg
 				portSet = true
-				continue
+				i++
 			} else {
+				printError("Unexpected argument: " + arg)
 				printUsage()
 			}
 		}
-		remaining = append(remaining, arg)
 	}
 
-	// Parse only flags
-	if err := fs.Parse(remaining); err != nil {
-		printUsage()
-	}
-
-	// Reject leftover non-flag args (extra junk like 'localhost')
-	if len(fs.Args()) > 0 {
-		printUsage()
-	}
-
-	// Final output
 	printInfo("Using port: " + port)
-
-	if *maxClients <= 0 {
-		printWarning(fmt.Sprintf("Invalid maxclients value, defaulting to %d", defaultMaxClients))
-		*maxClients = defaultMaxClients
-	} else {
-		printInfo(fmt.Sprintf("Max clients: %d", *maxClients))
-	}
-
-	if *useColor {
+	printInfo(fmt.Sprintf("Max clients: %d", maxClients))
+	if useColor {
 		printSuccess("Color mode: ENABLED")
 	}
 
-	return port, *maxClients, *useColor
+	return port, maxClients, useColor
 }
 
 func printUsage() {
-	printError("[USAGE]: ./TCPChat [$port] [--maxclients | -m] [--color | -c] <value>")
+	printError("[USAGE]: ./TCPChat [$port] [--maxclients | -m] <value> [--color | -c]")
 	os.Exit(1)
 }
 
