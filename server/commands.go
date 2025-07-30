@@ -82,6 +82,7 @@ func (s *Server) Quit(client Client) {
 	s.broadcastToGroup(leaveMsg, group, "system")
 	appendToLog(group, leaveMsg)
 	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n"))
+	client.Conn.Close()
 }
 
 // /clear
