@@ -22,8 +22,8 @@ type ServerConfiguration struct {
 	color bool
 }
 
-func StartServer(args ...string) {
-	parsedConfiguration, err := ParseArgs(args...)
+func StartServer(args []string) {
+	parsedConfiguration, err := ParseArgs(args)
 	if err != nil {
 		fmt.Printf("%v\n", err.Error())
 		printUsage()
@@ -32,7 +32,7 @@ func StartServer(args ...string) {
 	s.Run()
 }
 
-func ParseArgs(args ...string) (ServerConfiguration, error) {
+func ParseArgs(args []string) (ServerConfiguration, error) {
 	conf := ServerConfiguration{
 		port : defaultPort,
 		maxClients : defaultMaxClients,
