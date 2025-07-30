@@ -1,2 +1,5 @@
 # Ignore chat logs
 chatlog/
+cover.out
+coverage.html
+TCPChat
