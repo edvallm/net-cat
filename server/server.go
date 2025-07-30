@@ -17,9 +17,9 @@ const (
 )
 
 type ServerConfiguration struct {
-	port string
+	port       string
 	maxClients int
-	color bool
+	color      bool
 }
 
 func StartServer(args []string) {
@@ -38,9 +38,9 @@ func StartServer(args []string) {
 
 func ParseArgs(args []string) (ServerConfiguration, error) {
 	conf := ServerConfiguration{
-		port : defaultPort,
-		maxClients : defaultMaxClients,
-		color : false,
+		port:       defaultPort,
+		maxClients: defaultMaxClients,
+		color:      false,
 	}
 	portSet := false
 	for i := 0; i < len(args); i++ {
