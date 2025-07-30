@@ -34,11 +34,11 @@ func printSuccess(msg string) {
 }
 
 func printWarning(msg string) {
-	fmt.Println(yellow + "⚠️ " + msg + reset)
+	fmt.Println(yellow + msg + reset)
 }
 
 func printError(msg string) {
-	fmt.Println(red + "❌ " + msg + reset)
+	fmt.Println(red + msg + reset)
 }
 
 func extractNameFromMessage(msg string) string {

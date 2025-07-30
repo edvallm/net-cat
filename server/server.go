@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"net"
 	"os"
@@ -16,73 +17,82 @@ const (
 )
 
 func StartServer(args ...string) {
-	port, useColor := ParseArgs()
+	port, maxClients, useColor := ParseArgs(args...)
 
-	if port == "" {
-		return
-	}
-
-	s := NewServer(port, defaultMaxClients, useColor)
+	s := NewServer(port, maxClients, useColor)
 
 	s.Run()
 }
 
-func ParseArgs() (string, bool) {
+func ParseArgs(args ...string) (string, int, bool) {
+	fs := flag.NewFlagSet("TCPChat", flag.ContinueOnError)
+	fs.SetOutput(nil)
+
+	useColor := fs.Bool("color", false, "Enable color output")
+	fs.BoolVar(useColor, "c", false, "Enable color output (shorthand)")
+
+	maxClients := fs.Int("maxclients", defaultMaxClients, "Maximum number of clients")
+	fs.IntVar(maxClients, "m", defaultMaxClients, "Maximum number of clients (shorthand)")
+
+	// Try to extract one positional port argument
 	port := defaultPort
-	useColor := false
+	remaining := []string{}
+	portSet := false
 
-	// Parse os.Args manually, skipping the mode token
-	for _, arg := range os.Args[1:] {
-
-		// Skip the "server" or "client" mode token entirely
-		if arg == "server" || arg == "client" {
-			continue
-		}
-
-		// Enable color mode if requested
-		if arg == "--color" || arg == "-c" {
-			useColor = true
-
-			// Treat non-flag argument as port number
-		} else if !strings.HasPrefix(arg, "-") {
+	for _, arg := range args {
+		if !strings.HasPrefix(arg, "-") && !portSet {
 			var p int
-			if _, err := fmt.Sscanf(arg, "%d", &p); err != nil || p < 1024 || p > 65535 {
-				printWarning("invalid port \"" + arg + "\", using default port " + defaultPort)
-			} else {
+			if _, err := fmt.Sscanf(arg, "%d", &p); err == nil && p >= 1024 && p <= 65535 {
 				port = arg
+				portSet = true
+				continue
+			} else {
+				printUsage()
 			}
-
-			// Any other flag is unrecognized
-		} else {
-			printError("[USAGE]: ./TCPChat [$port] [--color | -c]")
-			return "", false
 		}
+		remaining = append(remaining, arg)
 	}
 
-	// Validate port
-	var p int
-	_, err := fmt.Sscanf(port, "%d", &p)
-	if err != nil || p < 1024 || p > 65535 {
-		printWarning("Invalid port, using default port 8989")
-		port = defaultPort
+	// Parse only flags
+	if err := fs.Parse(remaining); err != nil {
+		printUsage()
+	}
+
+	// Reject leftover non-flag args (extra junk like 'localhost')
+	if len(fs.Args()) > 0 {
+		printUsage()
+	}
+
+	// Final output
+	printInfo("Using port: " + port)
+
+	if *maxClients <= 0 {
+		printWarning(fmt.Sprintf("Invalid maxclients value, defaulting to %d", defaultMaxClients))
+		*maxClients = defaultMaxClients
 	} else {
-		printInfo("Using port: " + port)
+		printInfo(fmt.Sprintf("Max clients: %d", *maxClients))
 	}
 
-	if useColor {
+	if *useColor {
 		printSuccess("Color mode: ENABLED")
 	}
-	return port, useColor
+
+	return port, *maxClients, *useColor
+}
+
+func printUsage() {
+	printError("[USAGE]: ./TCPChat [$port] [--maxclients | -m] [--color | -c] <value>")
+	os.Exit(1)
 }
 
 // Initialize server
-func NewServer(port string, defaultMaxClients int, useColor bool) *Server {
+func NewServer(port string, maxClients int, useColor bool) *Server {
 	chatServer := &Server{
 		Groups:       make(map[string]map[net.Conn]*Client),
 		ClientGroups: make(map[net.Conn]string),
 		GroupHistory: make(map[string][]string),
 		Port:         port,
-		MaxClients:   defaultMaxClients,
+		MaxClients:   maxClients,
 		UserColors:   make(map[string]string),
 		Color:        useColor,
 	}
@@ -105,8 +115,8 @@ func (s *Server) Run() error {
 
 	go func() {
 		<-ctx.Done()
-		printInfo("⚠️ Shutting down server...") // log shutdown
-		listener.Close()                        // break out of Accept
+		printInfo("Shutting down server...") // log shutdown
+		listener.Close()                     // break out of Accept
 	}()
 
 	// Accept loop: handle incoming connections
