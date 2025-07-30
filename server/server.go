@@ -31,7 +31,6 @@ func StartServer(args []string) {
 	s, e := NewServer(parsedConfiguration)
 	if e != nil {
 		fmt.Printf("%v\n", err.Error())
-
 	}
 	s.Run()
 }
@@ -86,7 +85,7 @@ func IsPortValid(port string) bool {
 }
 
 func printUsage() {
-	fmt.Println("[USAGE]: ./TCPChat [$port] [--maxclients | -m] <value> [--color | -c]")
+	fmt.Println("[USAGE]: ./TCPChat [$port] [--maxclients | -m <value>] [--color | -c]")
 	os.Exit(1)
 }
 
