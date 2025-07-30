@@ -5,6 +5,7 @@ import (
 	"strings"
 )
 
+// ANSI escape codes for general-purpose logging (printInfo, printWarning, etc.)
 const (
 	reset  = "\033[0m"
 	red    = "\033[31m"
@@ -13,6 +14,8 @@ const (
 	cyan   = "\033[36m"
 )
 
+// userColors is the ANSI palette for chat usernames,
+// kept separate from server log colors.
 var userColors = []string{
 	"\033[31m", // red
 	"\033[32m", // green

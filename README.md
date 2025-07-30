@@ -1,52 +1,113 @@
-# TCP Chat - NetCat Clone in Go
+# Net-Cat: TCP Chat Server & GUI Client
 
-A project that reimplements NetCat as a **multi-client TCP group chat server** in Go.
+This repository contains two executables built with Go:
 
-## 📦 Features
+1. **Server** (`server` mode)  
+2. **Terminal GUI Client** (`client` mode) using [gocui](https://github.com/jroimartin/gocui)
 
-- TCP connection between server and multiple clients (1:N)
-- Name requirement to join the chat
-- Join/leave notifications to all clients
-- Clients can:
-  - Change their name with `/name`
-  - Join or create groups with `/join`
-  - See all groups with `/groups`
-  - See their current group with `/whereami`
-  - List users in current group with `/who`
-  - View help with `/help`
-  - Clear terminal with `/clear`
-  - Quit with `/quit`
-- Each group has:
-  - Its own message history
-  - Automatic logging per group **per day** in `chatlog/<group>/<YYYY-MM-DD>.txt`
-- Max 10 connected clients
-- Usage instruction handling
-- Supports multiple groups in parallel
-- Auto message timestamping
-- **Optional color mode** with `--color` or `-c` flag
-- Each user is assigned a **unique color**
+---
 
-## 🚀 Usage
+## Prerequisites
 
-### Run server:
+- Go 1.24 or later installed  
+- Internet connection to fetch dependencies  
+- A Unix-compatible terminal (Linux, macOS, WSL)
+
+---
+
+## Fetch Dependencies
 
 ```bash
-go run . [port] [--color|-c]
-
-go run .                # Default port 8989
-go run . 2525           # Custom port 2525
-
-go run . --color        # Default port (8989) with colored output
-go run . -c             # Same as above, short flag
-
-go run . 2525 --color   # Custom port with colored output
-go run . 2525 -c        # Same as above, short flag
+go mod download
 ```
 
-### Connect client:
+---
+
+## Usage Overview
+
+You’ll typically use **two separate terminal windows**:
+
+1. **Terminal 1** – Start the server:
+   ```bash
+   go run . server [--color|-c] [<port>]
+   ```
+
+2. **Terminal 2** – Start the GUI client:
+   ```bash
+   go run . client [--host|-h <host>] [--port|-p <port>]
+   ```
+
+Alternatively, you can connect with netcat:
+```bash
+nc <host> <port>
+```
+
+---
+
+## Server (`server` mode)
+
+Launches the multi-client TCP group chat server.
 
 ```bash
-nc <server-ip> <port>
+go run . server [--color | -c] [<port>]
+```
+
+- `<port>`: TCP port for the server to listen on (default: `8989`). Range: 1024–65535.  
+- `--color`, `-c`: enable ANSI-colored system messages and user prefixes.
+
+### Examples
+
+```bash
+go run . server
+# → listens on port 8989, no color
+
+go run . server 2525
+# → listens on port 2525, no color
+
+go run . server --color
+# → listens on port 8989, color enabled
+
+go run . server -c 3030
+# → listens on port 3030, color enabled
+```
+
+---
+
+## Client (`client` mode)
+
+Runs the terminal-based GUI client built with gocui.
+
+```bash
+go run . client [--host | -h <host>] [--port | -p <port>]
+```
+
+- `<host>`: server hostname or IP (default: `localhost`).  
+- `<port>`: server TCP port (default: `8989`). Must match the server’s listening port.
+
+### Examples
+
+```bash
+go run . client
+# → connects to localhost:8989
+
+go run . client --host 127.0.0.1
+# → connects to 127.0.0.1:8989
+
+go run . client --port 2525
+# → connects to localhost:2525
+
+go run . client -h chat.example.com -p 3030
+# → connects to chat.example.com:3030
+```
+
+---
+
+## Plain-text Client
+
+You can also connect with **netcat** (no GUI):
+
+```bash
+nc <host> <port>
 ```
 
 Example:
@@ -55,57 +116,49 @@ Example:
 nc localhost 8989
 ```
 
-### Usage Validation:
+Then follow the on-screen prompts.
 
-```bash
-go run . 2525 localhost
-# Output: [USAGE]: ./TCPChat $port [--color|-c]
-```
+---
 
-## 📂 Log Directory Structure
+## Features
+
+- Multi-client TCP server with max 10 clients  
+- Commands: `/name`, `/join`, `/groups`, `/whereami`, `/who`, `/help`, `/clear`, `/quit`  
+- Per-group message history and daily logs in `chatlog/<group>/<YYYY-MM-DD>.log`  
+- Optional ANSI color mode for system and user prefixes  
+- Unique color assigned to each user  
+
+---
+
+## Commands (in both server & client)
+
+| Command        | Description                        |
+| -------------- | ---------------------------------- |
+| `/name NEW`    | Change your username               |
+| `/join GROUP`  | Switch or create a chat group      |
+| `/groups`      | List all existing groups           |
+| `/whereami`    | Show your current group            |
+| `/who`         | List users in your current group   |
+| `/help`        | Show help menu                     |
+| `/clear`       | Clear your terminal screen         |
+| `/quit`        | Disconnect and exit                |
+
+---
+
+## Log Directory Structure
 
 ```
 chatlog/
 ├── general/
 │   ├── 2025-07-28.log
 │   └── ...
-├── music/
-│   ├── 2025-07-28.logs
-│   └── ...
+└── music/
+    ├── 2025-07-28.log
+    └── ...
 ```
 
-## 🧠 Implemented Commands
+---
 
-| Command        | Description                          |
-|----------------|--------------------------------------|
-| `/name`        | Change your username                 |
-| `/join`        | Switch or create group chat          |
-| `/groups`      | View all existing groups             |
-| `/whereami`    | Show your current group              |
-| `/who`         | List users in current group          |
-| `/help`        | Show help message                    |
-| `/clear`       | Clear terminal screen                |
-| `/quit`        | Exit the chat                        |
-
-## ✅ Project Requirements Coverage
-
-- [x] Multi-client TCP server with max 10 clients
-- [x] Message format: `[YYYY-MM-DD HH:MM:SS][username]: message`
-- [x] All clients receive messages from others
-- [x] Chat history shown to new clients
-- [x] Join/leave announcements
-- [x] Command interface (/name, /join, /groups, etc.)
-- [x] Organized logging per group per day
-- [x] Good concurrency practices with goroutines and mutexes
-- [x] Only allowed Go packages used
-- [x] Optional color mode with `--color` or `-c`
-
-## 👨‍💻 Tech Stack
-
-- Go (net, sync, time, bufio, etc.)
-- Plain terminal (nc)
-- Linux/Unix tested
-
-## 📜 License
+## License
 
 This project is licensed under the [MIT License](LICENSE).

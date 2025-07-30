@@ -196,7 +196,7 @@ func (s *Server) handleClient(conn net.Conn) {
 						prefix := line[:idx]
 						rest := line[idx:]
 
-						// extract sender's name and lookup their global color
+						// extract sender’s name and lookup their global color
 						sender := extractNameFromMessage(line)
 						senderColor := findClientColor(sender, s)
 						if senderColor == "" {
@@ -262,7 +262,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			s.broadcastToGroup(leaveMsg, group, "system")
 			appendToLog(group, leaveMsg)
 
-			// 2) **Log on the SERVER's console** so you see it in your terminal
+			// 2) **Log on the SERVER’s console** so you see it in your terminal
 			printInfo(fmt.Sprintf("%s disconnected (quit)", client.Name))
 
 			// 3) Tell the client goodbye, then return

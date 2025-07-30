@@ -1,6 +1,9 @@
 package server
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 func (s *Server) broadcastToGroup(fullMsg, group, msgType string) {
 	s.Mu.Lock()
@@ -41,6 +44,16 @@ func (s *Server) broadcastToGroup(fullMsg, group, msgType string) {
 			output = fullMsg
 		}
 
-		client.Conn.Write([]byte(output))
+		if _, err := client.Conn.Write([]byte(output)); err != nil {
+			// write failed: client probably disconnected
+			s.Mu.Lock()
+			grp := s.ClientGroups[client.Conn]
+			delete(s.Groups[grp], client.Conn)
+			delete(s.ClientGroups, client.Conn)
+			s.ClientCount--
+			s.Mu.Unlock()
+			printWarning(fmt.Sprintf("removed client %s due to write error: %v", client.Name, err))
+		}
+
 	}
 }
