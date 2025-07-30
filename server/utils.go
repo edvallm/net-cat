@@ -2,10 +2,10 @@ package server
 
 import (
 	"fmt"
-	"net"
 	"strings"
 )
 
+// ANSI escape codes for general-purpose logging (printInfo, printWarning, etc.)
 const (
 	reset  = "\033[0m"
 	red    = "\033[31m"
@@ -14,6 +14,8 @@ const (
 	cyan   = "\033[36m"
 )
 
+// userColors is the ANSI palette for chat usernames,
+// kept separate from server log colors.
 var userColors = []string{
 	"\033[31m", // red
 	"\033[32m", // green
@@ -50,11 +52,9 @@ func extractNameFromMessage(msg string) string {
 	return strings.Trim(nameWithBracket, "[]")
 }
 
-func findClientColor(clients map[net.Conn]*Client, name string) string {
-	for _, c := range clients {
-		if c.Name == name {
-			return c.Color
-		}
+func findClientColor(username string, s *Server) string {
+	if col, ok := s.UserColors[username]; ok {
+		return col
 	}
-	return "" // fallback if not found
+	return ColorYellow
 }
