@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 
 	"net-cat/client_gui" // import path for the GUI client code
@@ -9,12 +8,7 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run . [server|client] [options]")
-		os.Exit(1)
-	}
-
-	if os.Args[1] == "client" {
+	if len(os.Args) > 1 && os.Args[1] == "client" {
 		client_gui.StartClient(os.Args[2:]...)
 	} else {
 		server.StartServer(os.Args[1:]...)
