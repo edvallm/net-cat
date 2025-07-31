@@ -38,7 +38,7 @@ func (s *Server) handleClient(conn net.Conn) {
 			continue
 		}
 		if s.IsNameTaken(name) {
-			conn.Write([]byte("This name is already taken. Please choose another one:\n"))
+			conn.Write([]byte("This name is already taken. Please choose another one: "))
 			continue
 		}
 		break
