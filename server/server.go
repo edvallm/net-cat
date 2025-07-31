@@ -84,11 +84,6 @@ func IsPortValid(port string) bool {
 	return true
 }
 
-func printUsage() {
-	fmt.Println("[USAGE]: ./TCPChat [$port] [--maxclients | -m <value>] [--color | -c]")
-	os.Exit(1)
-}
-
 // Initialize server
 func NewServer(config ServerConfiguration) (*Server, error) {
 	if config.port == "" {

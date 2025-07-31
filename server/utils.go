@@ -58,3 +58,7 @@ func findClientColor(username string, s *Server) string {
 	}
 	return ColorYellow
 }
+
+func printUsage() {
+	fmt.Println("[USAGE]: ./TCPChat [$port] [--maxclients | -m <value>] [--color | -c]")
+}
