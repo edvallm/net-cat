@@ -23,6 +23,7 @@ func (s *Server) IsNameTaken(name string) bool {
 
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
+	conn.Write([]byte(ClearScreen))
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
