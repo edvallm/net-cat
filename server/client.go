@@ -23,11 +23,11 @@ func (s *Server) IsNameTaken(name string) bool {
 
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
+	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
 	var name string
 	for {
-		conn.Write([]byte(welcomeMessage))
 		input, err := reader.ReadString('\n')
 		if err != nil {
 			printError("error reading name: " + err.Error())
