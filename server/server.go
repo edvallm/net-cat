@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 )
@@ -15,89 +15,94 @@ const (
 	defaultMaxClients = 10
 )
 
-func StartServer(args ...string) {
-	port, maxClients, useColor := ParseArgs(args...)
+type ServerConfiguration struct {
+	port       string
+	maxClients int
+	color      bool
+}
 
-	s := NewServer(port, maxClients, useColor)
-
+func StartServer(args []string) {
+	parsedConfiguration, err := ParseArgs(args)
+	if err != nil {
+		fmt.Printf("%v\n", err.Error())
+		printUsage()
+	}
+	s, e := NewServer(parsedConfiguration)
+	if e != nil {
+		fmt.Printf("%v\n", err.Error())
+	}
 	s.Run()
 }
 
-func ParseArgs(args ...string) (string, int, bool) {
-	port := defaultPort
-	maxClients := defaultMaxClients
-	useColor := false
+func ParseArgs(args []string) (ServerConfiguration, error) {
+	conf := ServerConfiguration{
+		port:       defaultPort,
+		maxClients: defaultMaxClients,
+		color:      false,
+	}
 	portSet := false
-
-	i := 0
-	for i < len(args) {
+	for i := 0; i < len(args); i++ {
 		arg := args[i]
-
 		switch arg {
 		case "--color", "-c":
-			useColor = true
-			i++
-
+			conf.color = true
 		case "--maxclients", "-m":
 			if i+1 >= len(args) {
-				printError("Missing value for maxclients")
-				printUsage()
+				return ServerConfiguration{}, fmt.Errorf("Error: Missing value for maxclients")
 			}
-			var mc int
-			if _, err := fmt.Sscanf(args[i+1], "%d", &mc); err != nil || mc <= 0 {
-				printError("Invalid value for maxclients")
-				printUsage()
+			mc, err := strconv.Atoi(args[i+1])
+			if err != nil || mc <= 0 {
+				return ServerConfiguration{}, fmt.Errorf("Error: Invalid value for maxclients")
 			}
-			maxClients = mc
-			i += 2
-
+			conf.maxClients = mc
+			i++
 		default:
 			if strings.HasPrefix(arg, "-") {
-				printError("Unknown flag: " + arg)
-				printUsage()
+				return ServerConfiguration{}, fmt.Errorf("Error: Unknown flag: %v", arg)
 			}
-			if !portSet {
-				var p int
-				if _, err := fmt.Sscanf(arg, "%d", &p); err != nil || p < 1024 || p > 65535 {
-					printError("Invalid port number")
-					printUsage()
+			if !portSet && i != 1 {
+				if IsPortValid(arg) {
+					conf.port = arg
+				} else {
+					return ServerConfiguration{}, fmt.Errorf("Error: Invalid port number")
 				}
-				port = arg
 				portSet = true
-				i++
 			} else {
-				printError("Unexpected argument: " + arg)
-				printUsage()
+				return ServerConfiguration{}, fmt.Errorf("Error: Unexpected argument: %v\n", arg)
 			}
 		}
 	}
-
-	printInfo("Using port: " + port)
-	printInfo(fmt.Sprintf("Max clients: %d", maxClients))
-	if useColor {
-		printSuccess("Color mode: ENABLED")
-	}
-
-	return port, maxClients, useColor
+	return conf, nil
 }
 
-func printUsage() {
-	printError("[USAGE]: ./TCPChat [$port] [--maxclients | -m] <value> [--color | -c]")
-	os.Exit(1)
+func IsPortValid(port string) bool {
+	p, err := strconv.Atoi(port)
+	if err != nil || p < 1024 || p > 65535 {
+		return false
+	}
+	return true
 }
 
 // Initialize server
-func NewServer(port string, maxClients int, useColor bool) *Server {
-	chatServer := &Server{
+func NewServer(config ServerConfiguration) (*Server, error) {
+	if config.port == "" {
+		config.port = defaultPort
+	}
+	if config.maxClients <= 0 {
+		config.maxClients = defaultMaxClients
+	}
+	if !IsPortValid(config.port) {
+		return nil, fmt.Errorf("Error: Invalid port number")
+	}
+	return &Server{
 		Groups:       make(map[string]map[net.Conn]*Client),
 		ClientGroups: make(map[net.Conn]string),
 		GroupHistory: make(map[string][]string),
-		Port:         port,
-		MaxClients:   maxClients,
+		Port:         config.port,
+		MaxClients:   config.maxClients,
 		UserColors:   make(map[string]string),
-		Color:        useColor,
-	}
-	return chatServer
+		Color:        config.color,
+	}, nil
 }
 
 func (s *Server) Run() error {
