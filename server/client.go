@@ -7,6 +7,20 @@ import (
 	"strings"
 )
 
+func (s *Server) IsNameTaken(name string) bool {
+	// Check if name already exists in any group
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	for _, groupClients := range s.Groups {
+		for _, existingClient := range groupClients {
+			if existingClient.Name == name {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
 	reader := bufio.NewReader(conn)
@@ -23,24 +37,7 @@ func (s *Server) handleClient(conn net.Conn) {
 		if name == "" {
 			continue
 		}
-
-		// Check if name already exists in any group
-		s.Mu.Lock()
-		nameTaken := false
-		for _, groupClients := range s.Groups {
-			for _, existingClient := range groupClients {
-				if existingClient.Name == name {
-					nameTaken = true
-					break
-				}
-			}
-			if nameTaken {
-				break
-			}
-		}
-		s.Mu.Unlock()
-
-		if nameTaken {
+		if s.IsNameTaken(name) {
 			conn.Write([]byte("This name is already taken. Please choose another one:\n"))
 			continue
 		}
