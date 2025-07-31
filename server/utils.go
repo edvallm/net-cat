@@ -7,23 +7,19 @@ import (
 
 // ANSI escape codes for general-purpose logging (printInfo, printWarning, etc.)
 const (
-	reset  = "\033[0m"
-	red    = "\033[31m"
-	green  = "\033[32m"
-	yellow = "\033[33m"
-	cyan   = "\033[36m"
+	reset   = "\033[0m"
+	red     = "\033[31m"
+	green   = "\033[32m"
+	yellow  = "\033[33m"
+	blue    = "\033[34m"
+	magenta = "\033[35m"
+	cyan    = "\033[36m"
+	white   = "\033[37m"
 )
 
 // userColors is the ANSI palette for chat usernames,
 // kept separate from server log colors.
-var userColors = []string{
-	"\033[31m", // red
-	"\033[32m", // green
-	"\033[33m", // yellow
-	"\033[34m", // blue
-	"\033[35m", // magenta
-	"\033[36m", // cyan
-}
+var userColors = []string{red, green, yellow, blue, magenta, cyan, white}
 
 func printInfo(msg string) {
 	fmt.Println(cyan + msg + reset)
