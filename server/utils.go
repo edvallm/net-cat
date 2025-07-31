@@ -38,14 +38,21 @@ func printError(msg string) {
 }
 
 func extractNameFromMessage(msg string) string {
-	// assumes format: [timestamp][name]: message
-	start := strings.Index(msg, "]") + 1
-	end := strings.Index(msg[start:], "]")
-	if start < 0 || end < 0 {
+	// expects "[timestamp][name]: message"
+	// find first closing bracket
+	i1 := strings.Index(msg, "]")
+	if i1 < 0 {
 		return ""
 	}
-	nameWithBracket := msg[start : start+end+1]
-	return strings.Trim(nameWithBracket, "[]")
+	// find next closing bracket after that
+	i2 := strings.Index(msg[i1+1:], "]")
+	if i2 < 0 {
+		return ""
+	}
+	// slice out "[name]" including the brackets
+	nameWithBrackets := msg[i1+1 : i1+1+i2+1]
+	// trim the brackets and return
+	return strings.Trim(nameWithBrackets, "[]")
 }
 
 func findClientColor(username string, s *Server) string {

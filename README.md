@@ -29,7 +29,7 @@ You’ll typically use **two separate terminal windows**:
 
 1. **Terminal 1** – Start the server:
    ```bash
-   go run . server [--color|-c] [<port>]
+   go run . [--color|-c] [--maxclients|-m <value>] [<port>]
    ```
 
 2. **Terminal 2** – Start the GUI client:
@@ -49,26 +49,27 @@ nc <host> <port>
 Launches the multi-client TCP group chat server.
 
 ```bash
-go run . server [--color | -c] [<port>]
+go run . [--color | -c] [--maxclients | -m <value>] [<port>]
 ```
 
 - `<port>`: TCP port for the server to listen on (default: `8989`). Range: 1024–65535.  
-- `--color`, `-c`: enable ANSI-colored system messages and user prefixes.
+- `--color`, `-c`: enable ANSI-colored system messages and user prefixes.  
+- `--maxclients`, `-m`: set maximum number of simultaneous clients (default: `10`).
 
 ### Examples
 
 ```bash
-go run . server
-# → listens on port 8989, no color
+go run .
+# → listens on port 8989, max clients 10, no color
 
-go run . server 2525
-# → listens on port 2525, no color
+go run . 2525
+# → listens on port 2525, max clients 10, no color
 
-go run . server --color
-# → listens on port 8989, color enabled
+go run . --maxclients 20
+# → listens on port 8989, max clients 20, no color
 
-go run . server -c 3030
-# → listens on port 3030, color enabled
+go run . -m 15 3030 -c
+# → listens on port 3030, max clients 15, color enabled
 ```
 
 ---
@@ -122,7 +123,7 @@ Then follow the on-screen prompts.
 
 ## Features
 
-- Multi-client TCP server with max 10 clients  
+- Multi-client TCP server with configurable max clients  
 - Commands: `/name`, `/join`, `/groups`, `/whereami`, `/who`, `/help`, `/clear`, `/quit`  
 - Per-group message history and daily logs in `chatlog/<group>/<YYYY-MM-DD>.log`  
 - Optional ANSI color mode for system and user prefixes  

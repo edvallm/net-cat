@@ -1,13 +1,10 @@
 package server
 
 import (
-	"context"
 	"fmt"
 	"net"
-	"os/signal"
 	"strconv"
 	"strings"
-	"syscall"
 )
 
 const (
@@ -48,27 +45,27 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 			conf.color = true
 		case "--maxclients", "-m":
 			if i+1 >= len(args) {
-				return ServerConfiguration{}, fmt.Errorf("Error: Missing value for maxclients")
+				return ServerConfiguration{}, fmt.Errorf("error: Missing value for maxclients")
 			}
 			mc, err := strconv.Atoi(args[i+1])
 			if err != nil || mc <= 0 {
-				return ServerConfiguration{}, fmt.Errorf("Error: Invalid value for maxclients")
+				return ServerConfiguration{}, fmt.Errorf("error: Invalid value for maxclients")
 			}
 			conf.maxClients = mc
 			i++
 		default:
 			if strings.HasPrefix(arg, "-") {
-				return ServerConfiguration{}, fmt.Errorf("Error: Unknown flag: %v", arg)
+				return ServerConfiguration{}, fmt.Errorf("error: Unknown flag: %v", arg)
 			}
 			if !portSet && i != 1 {
 				if IsPortValid(arg) {
 					conf.port = arg
 				} else {
-					return ServerConfiguration{}, fmt.Errorf("Error: Invalid port number")
+					return ServerConfiguration{}, fmt.Errorf("error: Invalid port number")
 				}
 				portSet = true
 			} else {
-				return ServerConfiguration{}, fmt.Errorf("Error: Unexpected argument: %v\n", arg)
+				return ServerConfiguration{}, fmt.Errorf("error: Unexpected argument: %v", arg)
 			}
 		}
 	}
@@ -92,7 +89,7 @@ func NewServer(config ServerConfiguration) (*Server, error) {
 		config.maxClients = defaultMaxClients
 	}
 	if !IsPortValid(config.port) {
-		return nil, fmt.Errorf("Error: Invalid port number")
+		return nil, fmt.Errorf("error: Invalid port number")
 	}
 	return &Server{
 		Groups:       make(map[string]map[net.Conn]*Client),
@@ -105,6 +102,7 @@ func NewServer(config ServerConfiguration) (*Server, error) {
 	}, nil
 }
 
+// Run starts the TCP server and blocks; returns error on listen failure
 func (s *Server) Run() error {
 	// Start listening
 	listener, err := net.Listen("tcp", ":"+s.Port)
@@ -113,33 +111,14 @@ func (s *Server) Run() error {
 	}
 	defer listener.Close()
 
-	printInfo("Listening on port: " + s.Port)
-
-	// Setup graceful shutdown on SIGINT/SIGTERM
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	go func() {
-		<-ctx.Done()
-		printInfo("Shutting down server...") // log shutdown
-		listener.Close()                     // break out of Accept
-	}()
-
-	// Accept loop: handle incoming connections
+	// Accept loop
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			// If we're shutting down, exit the loop quietly
-			if ctx.Err() != nil {
-				printInfo("Server shutdown complete")
-				break
-			}
-			// Otherwise log a transient accept error
 			printWarning("Connection error: " + err.Error())
 			continue
 		}
 
-		// Enforce maximum client limit
 		s.Mu.Lock()
 		if s.ClientCount >= s.MaxClients {
 			s.Mu.Unlock()
@@ -147,18 +126,21 @@ func (s *Server) Run() error {
 			conn.Close()
 			continue
 		}
+		s.ClientCount++
 		s.Mu.Unlock()
 
-		// Launch client handler in a panic-safe wrapper
 		go func(c net.Conn) {
 			defer func() {
 				if r := recover(); r != nil {
-					printError(fmt.Sprintf("panic in client handler: %v", r)) // log panics
+					printError(fmt.Sprintf("panic in client handler: %v", r))
 				}
+				// decrement client count
+				s.Mu.Lock()
+				s.ClientCount--
+				s.Mu.Unlock()
 			}()
 			s.handleClient(c)
 		}(conn)
 	}
 
-	return nil
 }
