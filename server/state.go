@@ -9,16 +9,25 @@ type Client struct {
 	Conn  net.Conn
 	Name  string
 	Color string
+	Group string
+}
+
+type Group struct {
+	Name    string
+	Clients map[net.Conn]*Client
+	History []string
 }
 
 type Server struct {
-	Groups       map[string]map[net.Conn]*Client // groupName → (conn → Client)
-	ClientGroups map[net.Conn]string             // conn → groupName
-	GroupHistory map[string][]string             // groupName → messages
-	UserColors   map[string]string               // map[name]ANSI_color
-	ClientCount  int
-	Mu           sync.Mutex
-	Port         string
-	MaxClients   int
-	Color        bool
+	Groups     map[string]*Group
+	Mu         sync.Mutex
+	Port       string
+	MaxClients int
+	Color      bool
+}
+
+type ServerConfiguration struct {
+	port       string
+	maxClients int
+	color      bool
 }

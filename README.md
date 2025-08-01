@@ -49,7 +49,7 @@ nc <host> <port>
 Launches the multi-client TCP group chat server.
 
 ```bash
-go run . server [--color | -c] [<port>]
+go run . [--color | -c] [<port>]
 ```
 
 - `<port>`: TCP port for the server to listen on (default: `8989`). Range: 1024–65535.  
@@ -58,16 +58,16 @@ go run . server [--color | -c] [<port>]
 ### Examples
 
 ```bash
-go run . server
+go run .
 # → listens on port 8989, no color
 
-go run . server 2525
+go run . 2525
 # → listens on port 2525, no color
 
-go run . server --color
+go run . --color
 # → listens on port 8989, color enabled
 
-go run . server -c 3030
+go run . -c 3030
 # → listens on port 3030, color enabled
 ```
 

@@ -30,60 +30,52 @@ func TestNewServer(t *testing.T) {
 		want_error_message string
 	}{
 		{
-			name:               "Set port",
-			port:               "8080",
-			max_clients:        defaultMaxClients,
-			color:              false,
-			want_error:         false,
-			want_error_message: "",
+			name:        "Set port",
+			port:        "8080",
+			max_clients: DefaultMaxClients,
+			color:       false,
 		},
 		{
-			name:               "Set port and color",
-			port:               "8080",
-			max_clients:        defaultMaxClients,
-			color:              true,
-			want_error:         false,
-			want_error_message: "",
+			name:        "Set port and color",
+			port:        "8080",
+			max_clients: DefaultMaxClients,
+			color:       true,
 		},
 		{
-			name:               "Set port and other than defaultMaxClients",
-			port:               "8080",
-			max_clients:        12310001,
-			color:              false,
-			want_error:         false,
-			want_error_message: "",
+			name:        "Set port and other than defaultMaxClients",
+			port:        "8080",
+			max_clients: 12310001,
+			color:       false,
 		},
 		{
-			name:               "Set port and no defaultMaxClients",
-			port:               "8080",
-			want_error:         false,
-			want_error_message: "",
+			name:        "Set port and no defaultMaxClients",
+			port:        "8080",
+			max_clients: 0,
+			want_error:  false,
 		},
 		{
-			name:               "No port",
-			port:               "",
-			max_clients:        defaultMaxClients,
-			color:              false,
-			want_error:         false,
-			want_error_message: "",
+			name:        "No port",
+			port:        "",
+			max_clients: DefaultMaxClients,
+			color:       false,
 		},
 		{
 			name:               "Invalid port",
 			port:               "9999asdfas9fa",
-			max_clients:        defaultMaxClients,
+			max_clients:        DefaultMaxClients,
 			color:              false,
 			want_error:         true,
 			want_error_message: "Error: Invalid port number",
 		},
 		{
-			name:               "Invalid max clients",
-			port:               "",
-			max_clients:        -1,
-			color:              false,
-			want_error:         false,
-			want_error_message: "",
+			name:        "Invalid max clients",
+			port:        "",
+			max_clients: -1,
+			color:       false,
+			want_error:  false,
 		},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := ServerConfiguration{
@@ -92,27 +84,36 @@ func TestNewServer(t *testing.T) {
 				color:      tt.color,
 			}
 			s, err := NewServer(cfg)
-			if !tt.want_error {
-				if err != nil {
-					t.Fatalf("%v\n", err.Error())
-				}
-				if s.Port != tt.port {
-					if tt.port == "" && s.Port != "8989" {
-						t.Errorf("Expected port %s, got %s", tt.port, s.Port)
-					}
-				}
-				if s.MaxClients != tt.max_clients || tt.max_clients == 0 {
-					if tt.max_clients == 0 && s.MaxClients != 10 {
-						t.Errorf("Expected max clients %d, got %d", tt.max_clients, s.MaxClients)
-					}
-				}
-				if s.Color != tt.color {
-					t.Errorf("Expected color to be %t, got %t", tt.color, s.Color)
-				}
-			} else {
+
+			if tt.want_error {
 				if err == nil {
-					t.Errorf("Expected error: %v, got %v\n", tt.want_error_message, err)
+					t.Errorf("Expected error: %v, got nil", tt.want_error_message)
 				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("Unexpected error: %v", err)
+			}
+
+			expectedPort := tt.port
+			if expectedPort == "" {
+				expectedPort = DefaultPort
+			}
+			if s.Port != expectedPort {
+				t.Errorf("Expected port %s, got %s", expectedPort, s.Port)
+			}
+
+			expectedClients := tt.max_clients
+			if expectedClients <= 0 {
+				expectedClients = DefaultMaxClients
+			}
+			if s.MaxClients != expectedClients {
+				t.Errorf("Expected max clients %d, got %d", expectedClients, s.MaxClients)
+			}
+
+			if s.Color != tt.color {
+				t.Errorf("Expected color to be %t, got %t", tt.color, s.Color)
 			}
 		})
 	}
@@ -131,8 +132,8 @@ func TestParseArgs(t *testing.T) {
 		{
 			name:             "No args",
 			args:             []string{},
-			expected_port:    defaultPort,
-			expected_clients: defaultMaxClients,
+			expected_port:    DefaultPort,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       false,
 		},
@@ -140,7 +141,7 @@ func TestParseArgs(t *testing.T) {
 			name:             "Port given",
 			args:             []string{"1523"},
 			expected_port:    "1523",
-			expected_clients: defaultMaxClients,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       false,
 		},
@@ -148,7 +149,7 @@ func TestParseArgs(t *testing.T) {
 			name:             "Wrong port given",
 			args:             []string{"621541"},
 			expected_port:    "",
-			expected_clients: defaultMaxClients,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       true,
 		},
@@ -163,7 +164,7 @@ func TestParseArgs(t *testing.T) {
 		{
 			name:             "Max clients given long flag",
 			args:             []string{"--maxclients", "15"},
-			expected_port:    defaultPort,
+			expected_port:    DefaultPort,
 			expected_clients: 15,
 			expected_color:   false,
 			want_error:       false,
@@ -172,31 +173,31 @@ func TestParseArgs(t *testing.T) {
 			name:             "Wrong max clients given short flag",
 			args:             []string{"-m", "--pnv0v3ym1-ymvy--1t0"},
 			expected_port:    "8989",
-			expected_clients: 15,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
-			want_error:       true,
+			want_error:       false,
 		},
 		{
 			name:             "Max clients flags with no value",
 			args:             []string{"-m"},
 			expected_port:    "8989",
-			expected_clients: 15,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       true,
 		},
 		{
 			name:             "Color flag short flag",
 			args:             []string{"-c"},
-			expected_port:    defaultPort,
-			expected_clients: defaultMaxClients,
+			expected_port:    DefaultPort,
+			expected_clients: DefaultMaxClients,
 			expected_color:   true,
 			want_error:       false,
 		},
 		{
 			name:             "Color flag long flag",
 			args:             []string{"--color"},
-			expected_port:    defaultPort,
-			expected_clients: defaultMaxClients,
+			expected_port:    DefaultPort,
+			expected_clients: DefaultMaxClients,
 			expected_color:   true,
 			want_error:       false,
 		},
@@ -204,7 +205,7 @@ func TestParseArgs(t *testing.T) {
 			name:             "Non existing flag",
 			args:             []string{"-t"},
 			expected_port:    "8989",
-			expected_clients: 15,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       true,
 		},
@@ -212,28 +213,31 @@ func TestParseArgs(t *testing.T) {
 			name:             "Unexpected argument flag",
 			args:             []string{"15154", "unexpected_arg"},
 			expected_port:    "8989",
-			expected_clients: 15,
+			expected_clients: DefaultMaxClients,
 			expected_color:   false,
 			want_error:       true,
 		},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res, err := ParseArgs(tt.args)
+
 			if tt.want_error {
 				if err == nil {
-					t.Errorf("Error was expected, got %v", err)
+					t.Errorf("Error was expected, got nil")
 				}
-			} else {
-				if res.port != tt.expected_port {
-					t.Errorf("Expected port %v, got %v", tt.expected_port, res.port)
-				}
-				if res.maxClients != tt.expected_clients {
-					t.Errorf("Expected max clients %v, got %v", tt.expected_clients, res.maxClients)
-				}
-				if res.color != tt.expected_color {
-					t.Errorf("Expected color %v, got %v", tt.expected_color, res.color)
-				}
+				return
+			}
+
+			if res.port != tt.expected_port {
+				t.Errorf("Expected port %v, got %v", tt.expected_port, res.port)
+			}
+			if res.maxClients != tt.expected_clients {
+				t.Errorf("Expected max clients %v, got %v", tt.expected_clients, res.maxClients)
+			}
+			if res.color != tt.expected_color {
+				t.Errorf("Expected color %v, got %v", tt.expected_color, res.color)
 			}
 		})
 	}

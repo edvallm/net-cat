@@ -14,23 +14,4 @@ func main() {
 		server.StartServer(os.Args[1:])
 	}
 
-	// mode := os.Args[1]
-	// args := os.Args[2:]
-
-	// switch mode {
-	// case "server":
-	// 	// pass the rest of args to StartServer
-	// 	// e.g. --color, -c, or a custom port
-	// 	server.StartServer(args...)
-
-	// case "client":
-	// 	// launch your gocui‐based client
-	// 	// you can pass host/port flags here as you like
-	// 	client_gui.StartClient(args...)
-
-	// default:
-	// 	fmt.Printf("Unknown mode %q\n", mode)
-	// 	fmt.Println("Usage: net-cat [server|client] [options]")
-	// 	os.Exit(1)
-	// }
 }

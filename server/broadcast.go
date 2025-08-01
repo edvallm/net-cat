@@ -1,59 +1,76 @@
 package server
 
 import (
-	"fmt"
 	"strings"
 )
 
-func (s *Server) broadcastToGroup(fullMsg, group, msgType string) {
+// Constants for message types
+const (
+	BroadcastSystem     = "system"
+	BroadcastUser       = "user"
+	BroadcastNameChange = "namechange"
+)
+
+// BroadcastMessage represents a message sent to all users in a group.
+type BroadcastMessage struct {
+	Group       string
+	Content     string
+	Type        string // system | user | namechange
+	SenderColor string // used for "user" messages
+}
+
+// BroadcastToGroup sends a message to all clients in a group with optional coloring.
+func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 	s.Mu.Lock()
-	defer s.Mu.Unlock()
+	group := s.Groups[msg.Group]
+	s.Mu.Unlock()
 
-	for _, client := range s.Groups[group] {
-		var output string
-		if s.Color {
-			switch msgType {
-			case "system":
-				// system messages entirely in cyan
-				output = ColorCyan + fullMsg + ColorReset
-			case "namechange":
-				// name change in magenta
-				output = ColorMagenta + fullMsg + ColorReset
-			case "user":
-				// color only the prefix [YYYY-MM-DD HH:MM:SS][name]: using sender's color
-				idx := strings.Index(fullMsg, "]: ")
-				if idx >= 0 {
-					idx += 3 // include "]: "
-					prefix := fullMsg[:idx]
-					rest := fullMsg[idx:]
-					// extract sender name
-					sender := extractNameFromMessage(fullMsg)
-					senderColor := findClientColor(sender, s)
-					if senderColor == "" {
-						senderColor = ColorYellow // fallback
-					}
-					output = senderColor + prefix + ColorReset + rest
-				} else {
-					// fallback: color entire line using yellow
-					output = ColorYellow + fullMsg + ColorReset
-				}
-			default:
-				output = fullMsg
-			}
-		} else {
-			output = fullMsg
-		}
-
-		if _, err := client.Conn.Write([]byte(output)); err != nil {
-			// write failed: client probably disconnected
-			s.Mu.Lock()
-			grp := s.ClientGroups[client.Conn]
-			delete(s.Groups[grp], client.Conn)
-			delete(s.ClientGroups, client.Conn)
-			s.ClientCount--
-			s.Mu.Unlock()
-			printWarning(fmt.Sprintf("removed client %s due to write error: %v", client.Name, err))
-		}
-
+	if group == nil {
+		return
 	}
+
+	for _, client := range group.Clients {
+		output := formatBroadcastContent(msg, s.Color)
+
+		// Use closure to capture client and message safely
+		safeGo(func(c *Client, out string) func() {
+			return func() {
+				if _, err := c.Conn.Write([]byte(out)); err != nil {
+					s.removeClient(c, err)
+				}
+			}
+		}(client, output))
+	}
+}
+
+// formatBroadcastContent returns the final string with or without color depending on type and flags.
+func formatBroadcastContent(msg BroadcastMessage, colorEnabled bool) string {
+	switch msg.Type {
+	case BroadcastSystem:
+		if colorEnabled {
+			return ColorCyan + msg.Content + ColorReset
+		}
+	case BroadcastNameChange:
+		if colorEnabled {
+			return ColorMagenta + msg.Content + ColorReset
+		}
+	case BroadcastUser:
+		color := msg.SenderColor
+		if color == "" {
+			color = ColorYellow
+		}
+		if idx := strings.Index(msg.Content, "]: "); idx >= 0 {
+			idx += 3
+			prefix := msg.Content[:idx]
+			rest := msg.Content[idx:]
+			if colorEnabled {
+				return color + prefix + ColorReset + rest
+			}
+			return prefix + rest
+		}
+		if colorEnabled {
+			return color + msg.Content + ColorReset
+		}
+	}
+	return msg.Content
 }
