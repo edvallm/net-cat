@@ -1,8 +1,10 @@
 package server
 
 const (
-	DefaultPort = "8989"
-	MaxClients  = 10
+	DefaultPort       = "8989"
+	DefaultMaxClients = 10
+
+	defaultGroup = "general"
 
 	// ANSI color codes
 	ColorReset   = "\033[0m"

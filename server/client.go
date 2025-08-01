@@ -2,6 +2,7 @@ package server
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
@@ -9,7 +10,7 @@ import (
 
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
-	conn.Write([]byte(ClearScreen))
+	//conn.Write([]byte(ClearScreen))
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
@@ -31,42 +32,35 @@ func (s *Server) handleClient(conn net.Conn) {
 		break
 	}
 
-	// Default group
-	groupName := "general"
+	groupName := defaultGroup
 
 	s.Mu.Lock()
+	// Ensure the group exists
 	if s.Groups[groupName] == nil {
-		s.Groups[groupName] = make(map[net.Conn]*Client)
+		s.Groups[groupName] = &Group{
+			Name:    groupName,
+			Clients: make(map[net.Conn]*Client),
+			History: []string{},
+		}
 	}
 
-	colorIndex := s.ClientCount % len(userColors)
-
-	clientColor := userColors[colorIndex]
-
-	client := &Client{
-		Conn:  conn,
-		Name:  name,
-		Color: userColors[colorIndex],
-	}
-
-	s.UserColors[name] = clientColor
-	s.Groups[groupName][conn] = client
-	s.ClientGroups[conn] = groupName
-	s.ClientCount++
+	// Assign color based on count of existing clients
+	client := s.registerClient(name, conn)
 	s.Mu.Unlock()
 
 	// Welcome messages
-	client.Conn.Write([]byte("You are now in group: " + groupName + "\n\n"))
-	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
+	safeWrite(client.Conn, "You are now in group: "+groupName+"\n\n")
+	safeWrite(client.Conn, "Type /help to see all available commands.\n\n")
 
 	s.SendHistory(client, groupName)
 
 	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, groupName))
-	s.broadcastToGroup(fmt.Sprintf("%s has joined our chat\n", client.Name), groupName, "system")
+	s.BroadcastToGroup(NewSystemMessage(groupName, fmt.Sprintf("%s has joined our chat\n", client.Name)))
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
+			s.HandleDisconnect(client)
 			return
 		}
 
@@ -74,29 +68,40 @@ func (s *Server) handleClient(conn net.Conn) {
 		if msg == "" {
 			continue
 		}
-		s.ParseMessageOrCommand(*client, msg)
+		s.ParseMessageOrCommand(client, msg)
 	}
 }
 
-func (s *Server) HandleDisconnect(client Client, conn net.Conn) {
+func (s *Server) HandleDisconnect(client *Client) {
 	printWarning(fmt.Sprintf("%s has left the chat", client.Name))
+
+	var groupName string
+
 	s.Mu.Lock()
-	group := s.ClientGroups[conn]
-	delete(s.Groups[group], conn)
-	delete(s.ClientGroups, conn)
-	s.ClientCount--
-	leaveMsg := fmt.Sprintf("%s has left our chat\n", client.Name)
+	for name, group := range s.Groups {
+		if _, ok := group.Clients[client.Conn]; ok {
+			groupName = name
+			break
+		}
+	}
 	s.Mu.Unlock()
-	s.broadcastToGroup(leaveMsg, group, "system")
-	appendToLog(group, leaveMsg)
+
+	s.removeClient(client, errors.New("client disconnected"))
+
+	leaveMsg := fmt.Sprintf("%s has left our chat\n", client.Name)
+	s.BroadcastToGroup(NewSystemMessage(groupName, leaveMsg))
+
+	safeGo(func() {
+		appendToLog(groupName, leaveMsg)
+	})
 }
 
 func (s *Server) IsNameTaken(name string) bool {
 	// Check if name already exists in any group
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
-	for _, groupClients := range s.Groups {
-		for _, existingClient := range groupClients {
+	for _, group := range s.Groups {
+		for _, existingClient := range group.Clients {
 			if existingClient.Name == name {
 				return true
 			}
@@ -108,56 +113,68 @@ func (s *Server) IsNameTaken(name string) bool {
 // Send chat history for the group, preserving each user's color on the prefix
 func (s *Server) SendHistory(client *Client, groupName string) {
 	s.Mu.Lock()
-	for _, line := range s.GroupHistory[groupName] {
+	group, ok := s.Groups[groupName]
+	if !ok {
+		s.Mu.Unlock()
+		return
+	}
+	// Copy history so we can release the lock before writing to the connection
+	history := append([]string(nil), group.History...)
+	s.Mu.Unlock()
+
+	for _, line := range history {
 		if s.Color {
-			// if we find a prefix "[timestamp][name]: "
 			if idx := strings.Index(line, "]: "); idx >= 0 {
-				idx += 3 // include the "]: "
+				idx += 3
 				prefix := line[:idx]
 				rest := line[idx:]
-				// figure out who sent it
 				sender := extractNameFromMessage(line)
-				senderColor := findClientColor(sender, s)
-				if senderColor == "" {
-					senderColor = ColorYellow
+				senderClient := s.findClientByName(sender)
+				senderColor := ColorYellow
+				if senderClient != nil {
+					senderColor = senderClient.Color
 				}
-				// write colored prefix + uncolored message
 				client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
+				safeWrite(client.Conn, senderColor+prefix+ColorReset+rest)
+
 				continue
 			}
 		}
-		// fallback: just write raw line
-		client.Conn.Write([]byte(line))
+		safeWrite(client.Conn, line)
+
 	}
-	s.Mu.Unlock()
 }
 
-func (s *Server) ParseMessageOrCommand(client Client, msg string) {
-	newNickname, nameCommand := strings.CutPrefix(msg, "/name ")
-	groupToJoin, joinCommand := strings.CutPrefix(msg, "/join ")
-	_, groupsCommand := strings.CutPrefix(msg, "/groups")
-	_, whereAmICommand := strings.CutPrefix(msg, "/whereami")
-	_, whoCommand := strings.CutPrefix(msg, "/who")
-	_, helpCommand := strings.CutPrefix(msg, "/help")
-	_, clearCommand := strings.CutPrefix(msg, "/clear")
-	_, quitCommand := strings.CutPrefix(msg, "/quit")
+func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
+	msg = strings.TrimSpace(msg)
+
 	switch {
-	case nameCommand:
+	case strings.HasPrefix(msg, "/name "):
+		newNickname := strings.TrimPrefix(msg, "/name ")
 		s.ChangeName(client, newNickname)
-	case joinCommand:
+
+	case strings.HasPrefix(msg, "/join "):
+		groupToJoin := strings.TrimPrefix(msg, "/join ")
 		s.JoinGroup(client, groupToJoin)
-	case groupsCommand:
+
+	case msg == "/groups":
 		s.GroupList(client)
-	case whoCommand:
-		s.Who(client)
-	case whereAmICommand:
+
+	case msg == "/whereami":
 		s.WhereAmI(client)
-	case clearCommand:
-		s.Clear(client)
-	case helpCommand:
+
+	case msg == "/who":
+		s.Who(client)
+
+	case msg == "/help":
 		s.Help(client)
-	case quitCommand:
+
+	case msg == "/clear":
+		s.Clear(client)
+
+	case msg == "/quit":
 		s.Quit(client)
+
 	default:
 		s.Message(client, msg)
 	}

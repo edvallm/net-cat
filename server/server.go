@@ -1,146 +1,139 @@
+// server/server.go
 package server
 
 import (
 	"fmt"
 	"net"
-	"strconv"
+	"os"
 	"strings"
+	"sync"
 )
 
-const (
-	defaultPort       = "8989"
-	defaultMaxClients = 10
-)
-
-type ServerConfiguration struct {
-	port       string
-	maxClients int
-	color      bool
-}
-
+// StartServer parses args, initializes and runs the server.
 func StartServer(args []string) {
-	parsedConfiguration, err := ParseArgs(args)
+	// Parse CLI arguments
+	conf, err := ParseArgs(args)
 	if err != nil {
-		fmt.Printf("%v\n", err.Error())
+		fmt.Println(err)
 		printUsage()
+		os.Exit(1)
 	}
-	s, e := NewServer(parsedConfiguration)
-	if e != nil {
-		fmt.Printf("%v\n", err.Error())
+
+	// Initialize server
+	s, err := NewServer(conf)
+	if err != nil {
+		printError(fmt.Sprintf("unable to create server: %v", err))
+		os.Exit(1)
 	}
-	s.Run()
+
+	// Print listening first (timestamped)
+	s.printListening()
+
+	// Prepare and print Max clients message
+	maxMsg := fmt.Sprintf("Max clients: %d", conf.maxClients)
+	if conf.color {
+		// Color mode: cyan without timestamp
+		fmt.Println(ColorCyan + maxMsg + ColorReset)
+		printSuccess("Color mode: ENABLED")
+	} else {
+		// Plain mode: plain message
+		fmt.Println(maxMsg)
+	}
+
+	// Run server accept loop
+	if err := s.Run(); err != nil {
+		printError(fmt.Sprintf("Server error: %v", err))
+		os.Exit(1)
+	}
 }
 
+// ParseArgs handles --color/-c, --maxclients/-m, and optional port.
 func ParseArgs(args []string) (ServerConfiguration, error) {
 	conf := ServerConfiguration{
-		port:       defaultPort,
-		maxClients: defaultMaxClients,
+		port:       DefaultPort,
+		maxClients: DefaultMaxClients,
 		color:      false,
 	}
 	portSet := false
+
 	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		switch arg {
+		switch args[i] {
 		case "--color", "-c":
 			conf.color = true
 		case "--maxclients", "-m":
 			if i+1 >= len(args) {
-				return ServerConfiguration{}, fmt.Errorf("error: Missing value for maxclients")
+				return conf, fmt.Errorf("error: Missing value for maxclients")
 			}
-			mc, err := strconv.Atoi(args[i+1])
-			if err != nil || mc <= 0 {
-				return ServerConfiguration{}, fmt.Errorf("error: Invalid value for maxclients")
-			}
-			conf.maxClients = mc
+			conf.maxClients = parseMaxClients(args[i+1], args, conf.color)
 			i++
+
 		default:
-			if strings.HasPrefix(arg, "-") {
-				return ServerConfiguration{}, fmt.Errorf("error: Unknown flag: %v", arg)
+			if strings.HasPrefix(args[i], "-") {
+				return conf, fmt.Errorf("error: Unknown flag: %v", args[i])
 			}
-			if !portSet && i != 1 {
-				if IsPortValid(arg) {
-					conf.port = arg
-				} else {
-					return ServerConfiguration{}, fmt.Errorf("error: Invalid port number")
+			// first non-flag is port
+			if !portSet {
+				if !IsPortValid(args[i]) {
+					return conf, fmt.Errorf("error: Invalid port number: %s", args[i])
 				}
+				conf.port = args[i]
 				portSet = true
 			} else {
-				return ServerConfiguration{}, fmt.Errorf("error: Unexpected argument: %v", arg)
+				return conf, fmt.Errorf("unexpected argument: %s", args[i])
 			}
 		}
 	}
 	return conf, nil
 }
 
-func IsPortValid(port string) bool {
-	p, err := strconv.Atoi(port)
-	if err != nil || p < 1024 || p > 65535 {
-		return false
-	}
-	return true
-}
-
-// Initialize server
+// NewServer creates a Server with default settings and maps, and logs startup.
 func NewServer(config ServerConfiguration) (*Server, error) {
 	if config.port == "" {
-		config.port = defaultPort
+		config.port = DefaultPort
 	}
 	if config.maxClients <= 0 {
-		config.maxClients = defaultMaxClients
+		config.maxClients = DefaultMaxClients
 	}
 	if !IsPortValid(config.port) {
-		return nil, fmt.Errorf("error: Invalid port number")
+		return nil, fmt.Errorf("error: Invalid port number: %s", config.port)
 	}
+
 	return &Server{
-		Groups:       make(map[string]map[net.Conn]*Client),
-		ClientGroups: make(map[net.Conn]string),
-		GroupHistory: make(map[string][]string),
-		Port:         config.port,
-		MaxClients:   config.maxClients,
-		UserColors:   make(map[string]string),
-		Color:        config.color,
+		Groups:     make(map[string]*Group),
+		Mu:         sync.Mutex{},
+		Port:       config.port,
+		MaxClients: config.maxClients,
+		Color:      config.color,
 	}, nil
 }
 
-// Run starts the TCP server and blocks; returns error on listen failure
+// Run starts listening and accepts connections.
 func (s *Server) Run() error {
-	// Start listening
+
 	listener, err := net.Listen("tcp", ":"+s.Port)
 	if err != nil {
-		return fmt.Errorf("error starting server: %w", err)
+		return fmt.Errorf("error listening on port %s: %w", s.Port, err)
 	}
 	defer listener.Close()
 
-	// Accept loop
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			printWarning("Connection error: " + err.Error())
+			printWarning(fmt.Sprintf("Accept error: %v", err))
 			continue
 		}
 
 		s.Mu.Lock()
-		if s.ClientCount >= s.MaxClients {
+		if s.totalClients() >= s.MaxClients {
 			s.Mu.Unlock()
 			conn.Write([]byte("Server is full. Try again later.\n"))
 			conn.Close()
 			continue
 		}
-		s.ClientCount++
 		s.Mu.Unlock()
 
-		go func(c net.Conn) {
-			defer func() {
-				if r := recover(); r != nil {
-					printError(fmt.Sprintf("panic in client handler: %v", r))
-				}
-				// decrement client count
-				s.Mu.Lock()
-				s.ClientCount--
-				s.Mu.Unlock()
-			}()
-			s.handleClient(c)
-		}(conn)
+		safeGo(func() {
+			s.handleClient(conn)
+		})
 	}
-
 }
