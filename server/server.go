@@ -73,9 +73,6 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 			}
 			// first non-flag is port
 			if !portSet {
-				if !IsPortValid(args[i]) {
-					return conf, fmt.Errorf("error: Invalid port number: %s", args[i])
-				}
 				conf.port = args[i]
 				portSet = true
 			} else {
