@@ -129,7 +129,7 @@ func (s *Server) totalClients() int {
 
 // ------------------ Argument / Input Validation ------------------
 
-// IsPortValid checks if the port is a valid number between 1024–65535.
+// IsPortValid checks if the port is a valid number between 1-65535.
 func IsPortValid(port string) bool {
 	var num int
 	n, err := fmt.Sscanf(port, "%d", &num)
