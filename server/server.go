@@ -112,6 +112,7 @@ func (s *Server) ListenAndAccept() error {
 	if err != nil {
 		return fmt.Errorf("error listening on port %s: %w", s.Port, err)
 	}
+	s.Listener = &listener
 	defer listener.Close()
 
 	for {
