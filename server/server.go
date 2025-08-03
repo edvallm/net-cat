@@ -134,3 +134,10 @@ func (s *Server) ListenAndAccept() error {
 		go s.handleClient(conn)
 	}
 }
+
+// Stops the listener, effectively shutting down the server
+func (s *Server) StopServer() error {
+	l := *s.Listener
+	l.Close()
+	return nil
+}
