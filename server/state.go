@@ -24,6 +24,7 @@ type Server struct {
 	Port       string
 	MaxClients int
 	Color      bool
+	Listener   *net.Listener
 }
 
 type ServerConfiguration struct {
