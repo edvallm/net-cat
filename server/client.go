@@ -2,7 +2,6 @@ package server
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"net"
 	"strings"
@@ -15,14 +14,14 @@ func (s *Server) handleClient(conn net.Conn) {
 
 	client, err := s.SetUpNewClient(reader, conn)
 	if err != nil {
-		s.HandleDisconnect(client)
+		s.Quit(client, "error setting up client")
 		return
 	}
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			s.HandleDisconnect(client)
+			s.Quit(client, "client disconnected")
 			return
 		}
 
@@ -32,29 +31,6 @@ func (s *Server) handleClient(conn net.Conn) {
 		}
 		s.ParseMessageOrCommand(client, msg)
 	}
-}
-
-func (s *Server) HandleDisconnect(client *Client) {
-	printWarning(fmt.Sprintf("%s has left the chat", client.Name))
-
-	var groupName string
-
-	s.Mu.Lock()
-	for name, group := range s.Groups {
-		if _, ok := group.Clients[client.Conn]; ok {
-			groupName = name
-			break
-		}
-	}
-	s.Mu.Unlock()
-
-	s.removeClient(client, errors.New("client disconnected"))
-
-	leaveMsg := fmt.Sprintf("%s has left our chat\n", client.Name)
-	s.BroadcastToGroup(NewSystemMessage(groupName, leaveMsg))
-
-	appendToLog(groupName, leaveMsg)
-
 }
 
 func (s *Server) IsNameTaken(name string) bool {
@@ -124,7 +100,7 @@ func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
 		s.Clear(client)
 
 	case msg == "/quit":
-		s.Quit(client)
+		s.Quit(client, "client issued /quit command")
 
 	default:
 		s.Message(client, msg)

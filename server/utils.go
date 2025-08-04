@@ -77,11 +77,6 @@ func (s *Server) removeClient(client *Client, reason error) {
 	group, exists := s.Groups[groupName]
 	if exists {
 		delete(group.Clients, client.Conn)
-
-		// Remove group if it has no clients left
-		if len(group.Clients) == 0 {
-			delete(s.Groups, groupName)
-		}
 	}
 
 	printWarning(fmt.Sprintf("removed client %s from group %s due to: %v", client.Name, groupName, reason))
