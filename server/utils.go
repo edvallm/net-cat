@@ -12,22 +12,22 @@ import (
 // printInfo prints a cyan info message with timestamp.
 func printInfo(msg string) {
 	timestamp := time.Now().Format("2006/01/02 15:04:05")
-	fmt.Println(ColorCyan + timestamp + " " + msg + ColorReset)
+	fmt.Println(ColorCyan + timestamp + " " + msg + AnsiReset)
 }
 
 // printSuccess prints a green message (no timestamp).
 func printSuccess(msg string) {
-	fmt.Println(ColorGreen + msg + ColorReset)
+	fmt.Println(ColorGreen + msg + AnsiReset)
 }
 
 // printWarning prints a yellow warning message.
 func printWarning(msg string) {
-	fmt.Println(ColorYellow + msg + ColorReset)
+	fmt.Println(ColorYellow + msg + AnsiReset)
 }
 
 // printError prints a red error message.
 func printError(msg string) {
-	fmt.Println(ColorRed + msg + ColorReset)
+	fmt.Println(ColorRed + msg + AnsiReset)
 }
 
 // printUsage prints usage instructions.

@@ -33,7 +33,7 @@ func StartServer(args []string) {
 	maxMsg := fmt.Sprintf("Max clients: %d", conf.maxClients)
 	if conf.color {
 		// Color mode: cyan without timestamp
-		fmt.Println(ColorCyan + maxMsg + ColorReset)
+		fmt.Println(ColorCyan + maxMsg + AnsiReset)
 		printSuccess("Color mode: ENABLED")
 	} else {
 		// Plain mode: plain message
