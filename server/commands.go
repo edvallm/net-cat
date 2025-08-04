@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -82,13 +83,13 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 }
 
 // /quit
-func (s *Server) Quit(client *Client) {
+func (s *Server) Quit(client *Client, reason string) {
 	group := client.Group // capture group before removal
 
 	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n\n"))
 	client.Conn.Close() // close connection before removing
 
-	s.removeClient(client, fmt.Errorf("client issued /quit"))
+	s.removeClient(client, errors.New(reason))
 
 	leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 	s.BroadcastToGroup(NewSystemMessage(group, leaveMsg))
