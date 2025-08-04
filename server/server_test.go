@@ -20,7 +20,7 @@ import (
 //	    UserColors:   make(map[string]string),
 //	    Color:        useColor,
 //	}
-func TestNewServer(t *testing.T) {
+func TestInitializeServer(t *testing.T) {
 	tests := []struct {
 		name               string
 		port               string
@@ -83,7 +83,7 @@ func TestNewServer(t *testing.T) {
 				maxClients: tt.max_clients,
 				color:      tt.color,
 			}
-			s, err := NewServer(cfg)
+			s, err := InitializeServer(cfg)
 
 			if tt.want_error {
 				if err == nil {
@@ -245,7 +245,7 @@ func TestParseArgs(t *testing.T) {
 
 //
 // func TestServerStart(t *testing.T) {
-// 	s := server.NewServer("8081", defaultMaxClients, false)
+// 	s := server.InitializeServer("8081", defaultMaxClients, false)
 // 	go func() {
 // 		err := s.ListenAndAccept()
 // 		if err != nil {
@@ -263,7 +263,7 @@ func TestParseArgs(t *testing.T) {
 // }
 //
 // func TestHandleClient(t *testing.T) {
-// 	s := server.NewServer("8082", defaultMaxClients, false)
+// 	s := server.InitializeServer("8082", defaultMaxClients, false)
 // 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //
@@ -302,7 +302,7 @@ func TestParseArgs(t *testing.T) {
 // }
 //
 // func TestBroadcast(t *testing.T) {
-// 	s := server.NewServer("8083", defaultMaxClients, false)
+// 	s := server.InitializeServer("8083", defaultMaxClients, false)
 // 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //
@@ -341,7 +341,7 @@ func TestParseArgs(t *testing.T) {
 // }
 //
 // func TestServerShutdown(t *testing.T) {
-// 	s := server.NewServer("8084", defaultMaxClients, false)
+// 	s := server.InitializeServer("8084", defaultMaxClients, false)
 // 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //

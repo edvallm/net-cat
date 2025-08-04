@@ -20,7 +20,7 @@ func StartServer(args []string) {
 	}
 
 	// Initialize server
-	s, err := NewServer(conf)
+	s, err := InitializeServer(conf)
 	if err != nil {
 		printError(fmt.Sprintf("unable to create server: %v", err))
 		os.Exit(1)
@@ -86,8 +86,8 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 	return conf, nil
 }
 
-// NewServer creates a Server with default settings and maps, and logs startup.
-func NewServer(config ServerConfiguration) (*Server, error) {
+// InitializeServer creates a Server with default settings and maps, and logs startup.
+func InitializeServer(config ServerConfiguration) (*Server, error) {
 	if config.port == "" {
 		config.port = DefaultPort
 	}
