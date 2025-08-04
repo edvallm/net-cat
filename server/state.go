@@ -15,7 +15,7 @@ type Client struct {
 type Group struct {
 	Name    string
 	Clients map[net.Conn]*Client
-	History []string
+	History []BroadcastMessage
 }
 
 type Server struct {
@@ -30,4 +30,11 @@ type ServerConfiguration struct {
 	port       string
 	maxClients int
 	color      bool
+}
+
+type BroadcastMessage struct {
+	Group       string
+	Content     string
+	Type        string // system | user | namechange
+	SenderColor string // used for "user" messages
 }

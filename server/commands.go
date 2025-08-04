@@ -66,7 +66,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 		s.Groups[newGroup] = &Group{
 			Name:    newGroup,
 			Clients: make(map[net.Conn]*Client),
-			History: []string{},
+			History: []BroadcastMessage{},
 		}
 	}
 
@@ -155,7 +155,15 @@ func (s *Server) Message(client *Client, msg string) {
 		s.Mu.Unlock()
 		return // safety fallback
 	}
-	s.Groups[group].History = append(s.Groups[group].History, fullMsg)
+
+	bm := BroadcastMessage{
+		Group:       group,
+		Content:     fullMsg,
+		Type:        BroadcastUser,
+		SenderColor: client.Color,
+	}
+
+	s.Groups[group].History = append(s.Groups[group].History, bm)
 
 	appendToLog(group, fullMsg)
 

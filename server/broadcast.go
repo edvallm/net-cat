@@ -11,14 +11,6 @@ const (
 	BroadcastNameChange = "namechange"
 )
 
-// BroadcastMessage represents a message sent to all users in a group.
-type BroadcastMessage struct {
-	Group       string
-	Content     string
-	Type        string // system | user | namechange
-	SenderColor string // used for "user" messages
-}
-
 // BroadcastToGroup sends a message to all clients in a group with optional coloring.
 func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 	s.Mu.Lock()
@@ -30,7 +22,12 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 	}
 
 	// Pre-format the broadcast message
-	output := formatBroadcastContent(msg, s.Color)
+	var output string
+	if s.Color {
+		output = colorizeMessage(msg)
+	} else {
+		output = msg.Content
+	}
 	for _, client := range group.Clients {
 		// Send synchronously to each client, removing any that error
 		if _, err := client.Conn.Write([]byte(output)); err != nil {
@@ -40,32 +37,22 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 }
 
 // formatBroadcastContent returns the final string with or without color depending on type and flags.
-func formatBroadcastContent(msg BroadcastMessage, colorEnabled bool) string {
+func colorizeMessage(msg BroadcastMessage) string {
 	switch msg.Type {
 	case BroadcastSystem:
-		if colorEnabled {
-			return ColorCyan + msg.Content + ColorReset
-		}
+		return ColorCyan + msg.Content + ColorReset
 	case BroadcastNameChange:
-		if colorEnabled {
-			return ColorMagenta + msg.Content + ColorReset
-		}
+		return ColorMagenta + msg.Content + ColorReset
 	case BroadcastUser:
 		color := msg.SenderColor
 		if color == "" {
 			color = ColorYellow
 		}
 		if idx := strings.Index(msg.Content, "]: "); idx >= 0 {
-			idx += 3
+			idx += 2
 			prefix := msg.Content[:idx]
 			rest := msg.Content[idx:]
-			if colorEnabled {
-				return color + prefix + ColorReset + rest
-			}
-			return prefix + rest
-		}
-		if colorEnabled {
-			return color + msg.Content + ColorReset
+			return color + prefix + ColorReset + rest
 		}
 	}
 	return msg.Content
