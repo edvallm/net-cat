@@ -166,6 +166,7 @@ func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 		}
 		name = strings.TrimSpace(input)
 		if name == "" {
+			conn.Write([]byte("Empty names are not allowed. Please choose a name: "))
 			continue
 		}
 		if s.IsNameTaken(name) {
