@@ -158,6 +158,7 @@ func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
 
 func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	var name string
+	conn.Write([]byte(initialNamePrompt))
 	for {
 		input, err := reader.ReadString('\n')
 		if err != nil {

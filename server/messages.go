@@ -16,8 +16,8 @@ const welcomeMessage = "Welcome to TCP-Chat!\n" +
 	" |    `.       | `' \\Zq\n" +
 	"_)      \\.___.,|     .'\n" +
 	"\\____   )MMMMMP|   .'\n" +
-	"     `-'       `--'\n" +
-	"[ENTER YOUR NAME]: "
+	"     `-'       `--'\n"
+const initialNamePrompt = "[ENTER YOUR NAME]: "
 
 const helpMessage = `
 📖 Available commands:
