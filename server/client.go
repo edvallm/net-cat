@@ -49,8 +49,8 @@ func (s *Server) handleClient(conn net.Conn) {
 	s.Mu.Unlock()
 
 	// Welcome messages
-	client.Conn.Write([]byte("✅ You are now in group: " + groupName + "\n\n"))
-	client.Conn.Write([]byte(AnsiBold + "Type /help to see all available commands.\n\n" + ColorReset))
+	safeWrite(client.Conn, "You are now in group: "+groupName+"\n\n")
+	safeWrite(client.Conn, "Type /help to see all available commands.\n\n")
 
 	s.SendHistory(client, groupName)
 
@@ -91,8 +91,9 @@ func (s *Server) HandleDisconnect(client *Client) {
 	leaveMsg := fmt.Sprintf("%s has left our chat\n", client.Name)
 	s.BroadcastToGroup(NewSystemMessage(groupName, leaveMsg))
 
-	appendToLog(groupName, leaveMsg)
-
+	safeGo(func() {
+		appendToLog(groupName, leaveMsg)
+	})
 }
 
 func (s *Server) IsNameTaken(name string) bool {
@@ -134,10 +135,13 @@ func (s *Server) SendHistory(client *Client, groupName string) {
 					senderColor = senderClient.Color
 				}
 				client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
+				safeWrite(client.Conn, senderColor+prefix+ColorReset+rest)
+
 				continue
 			}
 		}
-		client.Conn.Write([]byte(line))
+		safeWrite(client.Conn, line)
+
 	}
 }
 

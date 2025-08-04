@@ -11,7 +11,7 @@ import (
 func (s *Server) ChangeName(client *Client, name string) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		client.Conn.Write([]byte("Name cannot be empty.\n"))
+		safeWrite(client.Conn, "Name cannot be empty.\n")
 		return
 	}
 
@@ -21,7 +21,7 @@ func (s *Server) ChangeName(client *Client, name string) {
 		for _, other := range group.Clients {
 			if other.Name == name {
 				s.Mu.Unlock()
-				client.Conn.Write([]byte("Name is already taken.\n"))
+				safeWrite(client.Conn, "Name is already taken.\n")
 				return
 			}
 		}
@@ -37,7 +37,9 @@ func (s *Server) ChangeName(client *Client, name string) {
 
 	s.BroadcastToGroup(NewNameChangeMessage(client.Group, renameMsg))
 
-	appendToLog(client.Group, renameMsg)
+	safeGo(func() {
+		appendToLog(client.Group, renameMsg)
+	})
 }
 
 // /join
@@ -45,7 +47,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	newGroup := strings.TrimSpace(groupname)
 	if newGroup == "" {
-		client.Conn.Write([]byte("Group name cannot be empty.\n\n"))
+		safeWrite(client.Conn, "Group name cannot be empty.\n\n")
 		return
 	}
 
@@ -54,7 +56,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	if oldGroup == newGroup {
 		s.Mu.Unlock()
-		client.Conn.Write([]byte("You are already in that group.\n\n"))
+		safeWrite(client.Conn, "You are already in that group.\n\n")
 		return
 	}
 
@@ -104,7 +106,7 @@ func (s *Server) Quit(client *Client) {
 // /clear
 func (s *Server) Clear(client *Client) {
 	// Sends ANSI escape sequence to clear terminal screen (compatible with most terminals)
-	client.Conn.Write([]byte("\033[3J\033[H\033[2J"))
+	safeWrite(client.Conn, "\033[3J\033[H\033[2J")
 }
 
 // /who
@@ -118,7 +120,7 @@ func (s *Server) Who(client *Client) {
 		list += "- " + member.Name + "\n"
 	}
 
-	client.Conn.Write([]byte(list))
+	safeWrite(client.Conn, list)
 }
 
 // /groups
@@ -131,17 +133,17 @@ func (s *Server) GroupList(client *Client) {
 		groupList += "- " + group + "\n"
 	}
 
-	client.Conn.Write([]byte(groupList))
+	safeWrite(client.Conn, groupList)
 }
 
 // /whereami
 func (s *Server) WhereAmI(client *Client) {
-	client.Conn.Write([]byte("You are currently in group: " + client.Group + "\n"))
+	safeWrite(client.Conn, "You are currently in group: "+client.Group+"\n")
 }
 
 // /help
 func (s *Server) Help(client *Client) {
-	client.Conn.Write([]byte(helpMessage))
+	safeWrite(client.Conn, helpMessage)
 }
 
 // Regular message
@@ -157,7 +159,9 @@ func (s *Server) Message(client *Client, msg string) {
 	}
 	s.Groups[group].History = append(s.Groups[group].History, fullMsg)
 
-	appendToLog(group, fullMsg)
+	safeGo(func() {
+		appendToLog(group, fullMsg)
+	})
 
 	s.Mu.Unlock()
 
