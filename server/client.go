@@ -30,6 +30,9 @@ func (s *Server) handleClient(conn net.Conn) {
 			continue
 		}
 		s.ParseMessageOrCommand(client, msg)
+		if msg == "/quit" {
+			return
+		}
 	}
 }
 
@@ -113,7 +116,7 @@ func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	for {
 		input, err := reader.ReadString('\n')
 		if err != nil {
-			printError("error reading name: " + err.Error())
+			printInfo("error reading name: " + err.Error())
 			return "", err
 		}
 		name = strings.TrimSpace(input)
@@ -154,7 +157,7 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
 	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
 	s.SendHistory(client, defaultGroup)
-	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
+	printInfo(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
 	s.BroadcastToGroup(NewSystemMessage(defaultGroup, fmt.Sprintf("%s has joined our chat\n", client.Name)))
 	return client, nil
 }

@@ -45,7 +45,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	newGroup := strings.TrimSpace(groupname)
 	if newGroup == "" {
-		client.Conn.Write([]byte("Group name cannot be empty.\n\n"))
+		client.Conn.Write([]byte("Group name cannot be empty.\n"))
 		return
 	}
 
@@ -54,7 +54,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	if oldGroup == newGroup {
 		s.Mu.Unlock()
-		client.Conn.Write([]byte("You are already in that group.\n\n"))
+		client.Conn.Write([]byte("You are already in that group.\n"))
 		return
 	}
 
@@ -86,12 +86,13 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 func (s *Server) Quit(client *Client, reason string) {
 	group := client.Group // capture group before removal
 
-	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n\n"))
+	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n"))
 	client.Conn.Close() // close connection before removing
 
 	s.removeClient(client, errors.New(reason))
 
-	leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
+	leaveMsg := fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name)
 	s.BroadcastToGroup(NewSystemMessage(group, leaveMsg))
 
 	appendToLog(group, leaveMsg)
