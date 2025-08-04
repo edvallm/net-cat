@@ -162,7 +162,7 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.Name, defaultGroup))
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] %s has joined the chat\n", timestamp, client.Name))
+	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name))
 	s.BroadcastToGroup(joinMsg)
 
 	s.Mu.Lock()
