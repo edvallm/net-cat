@@ -40,7 +40,7 @@ func (s *Server) handleClient(conn net.Conn) {
 		s.Groups[groupName] = &Group{
 			Name:    groupName,
 			Clients: make(map[net.Conn]*Client),
-			History: []string{},
+			History: []BroadcastMessage{},
 		}
 	}
 
@@ -117,27 +117,37 @@ func (s *Server) SendHistory(client *Client, groupName string) {
 		s.Mu.Unlock()
 		return
 	}
-	// Copy history so we can release the lock before writing to the connection
-	history := append([]string(nil), group.History...)
+	// Create a new slice with the same length as the history
+	historyCopy := make([]BroadcastMessage, len(group.History))
+	copy(historyCopy, group.History) // copy the elements
 	s.Mu.Unlock()
 
-	for _, line := range history {
+	for _, msg := range historyCopy {
+		// Pre-format the broadcast message
+		var output string
 		if s.Color {
-			if idx := strings.Index(line, "]: "); idx >= 0 {
-				idx += 3
-				prefix := line[:idx]
-				rest := line[idx:]
-				sender := extractNameFromMessage(line)
-				senderClient := s.findClientByName(sender)
-				senderColor := ColorYellow
-				if senderClient != nil {
-					senderColor = senderClient.Color
-				}
-				client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
-				continue
-			}
+			output = colorizeMessage(msg)
+		} else {
+			output = msg.Content
 		}
-		client.Conn.Write([]byte(line))
+		client.Conn.Write([]byte(output))
+
+		// if s.Color {
+		// 	if idx := strings.Index(line, "]: "); idx >= 0 {
+		// 		idx += 3
+		// 		prefix := line[:idx]
+		// 		rest := line[idx:]
+		// 		sender := extractNameFromMessage(line)
+		// 		senderClient := s.findClientByName(sender)
+		// 		senderColor := ColorYellow
+		// 		if senderClient != nil {
+		// 			senderColor = senderClient.Color
+		// 		}
+		// 		client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
+		// 		continue
+		// 	}
+		// }
+		client.Conn.Write([]byte(output))
 	}
 }
 

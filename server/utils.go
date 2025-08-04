@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"strings"
 	"time"
 )
 
@@ -56,7 +55,7 @@ func (s *Server) registerClient(name string, conn net.Conn) *Client {
 		s.Groups[groupName] = &Group{
 			Name:    groupName,
 			Clients: make(map[net.Conn]*Client),
-			History: []string{},
+			History: []BroadcastMessage{},
 		}
 	}
 
@@ -77,28 +76,6 @@ func (s *Server) registerClient(name string, conn net.Conn) *Client {
 
 // userColors is the ANSI palette for client username coloring.
 var userColors = []string{ColorRed, ColorGreen, ColorYellow, ColorBlue, ColorMagenta, ColorCyan}
-
-// extractNameFromMessage parses [timestamp][name]: format and extracts the name.
-func extractNameFromMessage(msg string) string {
-	start := strings.Index(msg, "]") + 1
-	end := strings.Index(msg[start:], "]")
-	if start < 0 || end < 0 {
-		return ""
-	}
-	nameWithBracket := msg[start : start+end+1]
-	return strings.Trim(nameWithBracket, "[]")
-}
-
-func (s *Server) findClientByName(name string) *Client {
-	for _, group := range s.Groups {
-		for _, client := range group.Clients {
-			if client.Name == name {
-				return client
-			}
-		}
-	}
-	return nil
-}
 
 // removeClient safely removes a client from all maps and logs the reason.
 func (s *Server) removeClient(client *Client, reason error) {
