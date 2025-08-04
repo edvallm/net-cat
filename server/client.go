@@ -10,52 +10,14 @@ import (
 
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
-	//conn.Write([]byte(ClearScreen))
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
-	var name string
-	for {
-		input, err := reader.ReadString('\n')
-		if err != nil {
-			printError("error reading name: " + err.Error())
-			return
-		}
-		name = strings.TrimSpace(input)
-		if name == "" {
-			continue
-		}
-		if s.IsNameTaken(name) {
-			conn.Write([]byte("This name is already taken. Please choose another one: "))
-			continue
-		}
-		break
+	client, err := s.SetUpNewClient(reader, conn)
+	if err != nil {
+		s.HandleDisconnect(client)
+		return
 	}
-
-	groupName := defaultGroup
-
-	s.Mu.Lock()
-	// Ensure the group exists
-	if s.Groups[groupName] == nil {
-		s.Groups[groupName] = &Group{
-			Name:    groupName,
-			Clients: make(map[net.Conn]*Client),
-			History: []BroadcastMessage{},
-		}
-	}
-
-	// Assign color based on count of existing clients
-	client := s.registerClient(name, conn)
-	s.Mu.Unlock()
-
-	// Welcome messages
-	client.Conn.Write([]byte("You are now in group: " + groupName + "\n\n"))
-	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
-
-	s.SendHistory(client, groupName)
-
-	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, groupName))
-	s.BroadcastToGroup(NewSystemMessage(groupName, fmt.Sprintf("%s has joined our chat\n", client.Name)))
 
 	for {
 		msg, err := reader.ReadString('\n')
@@ -167,4 +129,56 @@ func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
 	default:
 		s.Message(client, msg)
 	}
+}
+
+func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
+	var name string
+	conn.Write([]byte(initialNamePrompt))
+	for {
+		input, err := reader.ReadString('\n')
+		if err != nil {
+			printError("error reading name: " + err.Error())
+			return "", err
+		}
+		name = strings.TrimSpace(input)
+		if name == "" {
+			conn.Write([]byte("Empty names are not allowed. Please choose a name: "))
+			continue
+		}
+		if s.IsNameTaken(name) {
+			conn.Write([]byte("This name is already taken. Please choose another one: "))
+			continue
+		}
+		break
+	}
+	return name, nil
+}
+
+func (s *Server) InstatiateGroup(group string) {
+	s.Mu.Lock()
+	if s.Groups[group] == nil {
+		s.Groups[group] = &Group{
+			Name:    group,
+			Clients: make(map[net.Conn]*Client),
+			History: []BroadcastMessage{},
+		}
+	}
+	s.Mu.Unlock()
+}
+
+func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, error) {
+	name, err := s.SetName(reader, conn)
+	if err != nil {
+		fmt.Printf("Error: %v", err.Error())
+		return nil, err
+	}
+	s.InstatiateGroup(defaultGroup)
+	client := s.registerClient(name, conn)
+	// Welcome messages
+	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
+	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
+	s.SendHistory(client, defaultGroup)
+	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
+	s.BroadcastToGroup(NewSystemMessage(defaultGroup, fmt.Sprintf("%s has joined our chat\n", client.Name)))
+	return client, nil
 }

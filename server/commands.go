@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"net"
 	"strings"
 	"time"
 )
@@ -61,14 +60,10 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 	// Remove from old group
 	delete(s.Groups[oldGroup].Clients, client.Conn)
 
+	s.Mu.Unlock()
 	// Create new group if it doesn't exist
-	if s.Groups[newGroup] == nil {
-		s.Groups[newGroup] = &Group{
-			Name:    newGroup,
-			Clients: make(map[net.Conn]*Client),
-			History: []BroadcastMessage{},
-		}
-	}
+	s.InstatiateGroup(newGroup)
+	s.Mu.Lock()
 
 	// Add to new group
 	s.Groups[newGroup].Clients[client.Conn] = client

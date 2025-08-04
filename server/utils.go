@@ -48,28 +48,19 @@ func (s *Server) printListening() {
 // ------------------ Client Utility Helpers ------------------
 
 func (s *Server) registerClient(name string, conn net.Conn) *Client {
-	groupName := defaultGroup
-
-	// Ensure group exists
-	if s.Groups[groupName] == nil {
-		s.Groups[groupName] = &Group{
-			Name:    groupName,
-			Clients: make(map[net.Conn]*Client),
-			History: []BroadcastMessage{},
-		}
-	}
-
+	s.Mu.Lock()
 	// Assign color deterministically
-	clientColor := userColors[len(s.Groups[groupName].Clients)%len(userColors)]
+	clientColor := userColors[len(s.Groups[defaultGroup].Clients)%len(userColors)]
 
 	client := &Client{
 		Conn:  conn,
 		Name:  name,
 		Color: clientColor,
-		Group: groupName,
+		Group: defaultGroup,
 	}
 
-	s.Groups[groupName].Clients[conn] = client
+	s.Groups[defaultGroup].Clients[conn] = client
+	s.Mu.Unlock()
 
 	return client
 }
