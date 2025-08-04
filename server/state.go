@@ -25,6 +25,7 @@ type Server struct {
 	MaxClients int
 	Color      bool
 	Listener   *net.Listener
+	Quitch     chan struct{}
 }
 
 type ServerConfiguration struct {
