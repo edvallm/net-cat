@@ -100,7 +100,7 @@ func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
 		s.Clear(client)
 
 	case msg == "/quit":
-		s.Quit(client, "/quit")
+		s.Quit(client, "client issued /quit command")
 
 	default:
 		s.Message(client, msg)
