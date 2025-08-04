@@ -77,7 +77,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	// Notify groups
 	s.BroadcastToGroup(NewSystemMessage(oldGroup, fmt.Sprintf("%s has left the group.\n", client.Name)))
-	s.BroadcastToGroup(NewSystemMessage(newGroup, fmt.Sprintf("%s has joined the group [%s].\n", client.Name, newGroup)))
+	s.BroadcastToGroup(NewSystemMessage(newGroup, fmt.Sprintf("%s has joined the group.\n", client.Name)))
 
 	// Terminal log
 	fmt.Printf("%s moved to group [%s]\n", client.Name, newGroup)
@@ -88,26 +88,19 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 // /quit
 func (s *Server) Quit(client *Client) {
-	group := client.Group
+	group := client.Group // capture group before removal
 
-	// Send a disconnect control message to the client
-	// This allows GUI/CLI clients to gracefully exit on their side
-	client.Conn.Write([]byte("Bye bye\n"))
+	safeWrite(client.Conn, "Disconnected from server. Goodbye!\n\n")
+	client.Conn.Close() // close connection before removing
 
-	// Close the connection
-	client.Conn.Close()
-
-	// Remove the client from internal server structures
 	s.removeClient(client, fmt.Errorf("client issued /quit"))
 
-	// Broadcast to the group that the client has left
 	leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 	s.BroadcastToGroup(NewSystemMessage(group, leaveMsg))
 
-	// Append to log asynchronously
-
-	appendToLog(group, leaveMsg)
-
+	safeGo(func() {
+		appendToLog(group, leaveMsg)
+	})
 }
 
 // /clear

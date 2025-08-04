@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"net-cat/server"
 	"os"
 
 	"github.com/jroimartin/gocui"
 )
 
 const defaultHost = "127.0.0.1"
+const defaultPort = "8989"
 
 // StartClient launches the gocui-based GUI client.
 // args can include "--host <host>" or "-h <host>", and "--port <port>" or "-p <port>".
 func StartClient(args ...string) {
 	// 1) Parse command-line args
 	host := defaultHost
-	port := server.DefaultPort
+	port := defaultPort
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--host", "-h":
