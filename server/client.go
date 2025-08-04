@@ -13,24 +13,11 @@ func (s *Server) handleClient(conn net.Conn) {
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
-	name, err := s.SetName(reader, conn)
+	client, err := s.SetUpNewComerClient(reader, conn)
 	if err != nil {
-		fmt.Printf("Error: %v", err.Error())
+		s.HandleDisconnect(client)
 		return
 	}
-
-	s.InstatiateDefaultGroup()
-
-	client := s.registerClient(name, conn)
-
-	// Welcome messages
-	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
-	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
-
-	s.SendHistory(client, defaultGroup)
-
-	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
-	s.BroadcastToGroup(NewSystemMessage(defaultGroup, fmt.Sprintf("%s has joined our chat\n", client.Name)))
 
 	for {
 		msg, err := reader.ReadString('\n')
@@ -177,4 +164,21 @@ func (s *Server) InstatiateDefaultGroup() {
 		}
 	}
 	s.Mu.Unlock()
+}
+
+func (s *Server) SetUpNewComerClient(reader *bufio.Reader, conn net.Conn) (*Client, error) {
+	name, err := s.SetName(reader, conn)
+	if err != nil {
+		fmt.Printf("Error: %v", err.Error())
+		return nil, err
+	}
+	s.InstatiateDefaultGroup()
+	client := s.registerClient(name, conn)
+	// Welcome messages
+	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
+	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
+	s.SendHistory(client, defaultGroup)
+	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
+	s.BroadcastToGroup(NewSystemMessage(defaultGroup, fmt.Sprintf("%s has joined our chat\n", client.Name)))
+	return client, nil
 }
