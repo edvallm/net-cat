@@ -22,27 +22,25 @@ func StartServer(args []string) {
 	// Initialize server
 	s, err := InitializeServer(conf)
 	if err != nil {
-		printError(fmt.Sprintf("unable to create server: %v", err))
+		printInfo(fmt.Sprintf("unable to create server: %v", err))
 		os.Exit(1)
 	}
 
 	// Print listening first (timestamped)
-	s.printListening()
+	printInfo(fmt.Sprintf("Listening on port: %s", s.Port))
 
 	// Prepare and print Max clients message
-	maxMsg := fmt.Sprintf("Max clients: %d", conf.maxClients)
+	printInfo(fmt.Sprintf("Max clients: %d", conf.maxClients))
+
 	if conf.color {
-		// Color mode: cyan without timestamp
-		fmt.Println(ColorCyan + maxMsg + AnsiReset)
-		printSuccess("Color mode: ENABLED")
+		printInfo("Color mode: ENABLED")
 	} else {
-		// Plain mode: plain message
-		fmt.Println(maxMsg)
+		printInfo("Color mode: DISABLED")
 	}
 
 	// ListenAndAccept server accept loop
 	if err := s.ListenAndAccept(); err != nil {
-		printError(fmt.Sprintf("Server error: %v", err))
+		printInfo(fmt.Sprintf("Server error: %v", err))
 		os.Exit(1)
 	}
 }
@@ -119,7 +117,7 @@ func (s *Server) ListenAndAccept() error {
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			printWarning(fmt.Sprintf("Accept error: %v", err))
+			printInfo(fmt.Sprintf("Accept error: %v", err))
 			continue
 		}
 

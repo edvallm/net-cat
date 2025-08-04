@@ -2,47 +2,20 @@ package server
 
 import (
 	"fmt"
-	"log"
 	"net"
 	"time"
 )
 
 // ------------------ Terminal Logging Utilities ------------------
 
-// printInfo prints a cyan info message with timestamp.
 func printInfo(msg string) {
-	timestamp := time.Now().Format("2006/01/02 15:04:05")
-	fmt.Println(ColorCyan + timestamp + " " + msg + AnsiReset)
-}
-
-// printSuccess prints a green message (no timestamp).
-func printSuccess(msg string) {
-	fmt.Println(ColorGreen + msg + AnsiReset)
-}
-
-// printWarning prints a yellow warning message.
-func printWarning(msg string) {
-	fmt.Println(ColorYellow + msg + AnsiReset)
-}
-
-// printError prints a red error message.
-func printError(msg string) {
-	fmt.Println(ColorRed + msg + AnsiReset)
+	timestamp := "[" + time.Now().Format("2006/01/02 15:04:05") + "]"
+	fmt.Println(timestamp + " " + msg)
 }
 
 // printUsage prints usage instructions.
 func printUsage() {
 	fmt.Println("[USAGE]: ./TCPChat [$port] [--maxclients | -m <value>] [--color | -c]")
-}
-
-// printListening logs the listening port (color if enabled).
-func (s *Server) printListening() {
-	msg := fmt.Sprintf("Listening on port: %s", s.Port)
-	if s.Color {
-		printInfo(msg)
-	} else {
-		log.Println(msg)
-	}
 }
 
 // ------------------ Client Utility Helpers ------------------
@@ -79,7 +52,7 @@ func (s *Server) removeClient(client *Client, reason error) {
 		delete(group.Clients, client.Conn)
 	}
 
-	printWarning(fmt.Sprintf("removed client %s from group %s due to: %v", client.Name, groupName, reason))
+	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.Name, groupName, reason))
 }
 
 func (s *Server) totalClients() int {
