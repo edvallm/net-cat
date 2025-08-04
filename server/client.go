@@ -13,7 +13,7 @@ func (s *Server) handleClient(conn net.Conn) {
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
-	client, err := s.SetUpNewComerClient(reader, conn)
+	client, err := s.SetUpNewClient(reader, conn)
 	if err != nil {
 		s.HandleDisconnect(client)
 		return
@@ -166,7 +166,7 @@ func (s *Server) InstatiateDefaultGroup() {
 	s.Mu.Unlock()
 }
 
-func (s *Server) SetUpNewComerClient(reader *bufio.Reader, conn net.Conn) (*Client, error) {
+func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, error) {
 	name, err := s.SetName(reader, conn)
 	if err != nil {
 		fmt.Printf("Error: %v", err.Error())
