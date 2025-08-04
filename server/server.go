@@ -132,8 +132,6 @@ func (s *Server) Run() error {
 		}
 		s.Mu.Unlock()
 
-		safeGo(func() {
-			s.handleClient(conn)
-		})
+		go s.handleClient(conn)
 	}
 }

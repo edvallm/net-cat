@@ -6,8 +6,7 @@ const (
 
 	defaultGroup = "general"
 
-	AnsiBold  = "\033[1m"
-	AnsiReset = "\033[0m"
+	AnsiBold = "\033[1m"
 
 	// ANSI color codes
 	ColorReset   = "\033[0m"
