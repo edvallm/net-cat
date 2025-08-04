@@ -32,16 +32,15 @@ func (s *Server) ChangeName(client *Client, name string) {
 	s.Mu.Unlock()
 
 	// Format and broadcast rename message
-	renameString := fmt.Sprintf("[%s] %s changed their name to %s\n",
-		time.Now().Format("2006-01-02 15:04:05"), oldName, name)
-	renameMsg := NewNameChangeMessage(client.Group, renameString)
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
+	renameMsg := NewNameChangeMessage(client.Group, fmt.Sprintf("[%s] %s changed their name to %s\n", timestamp, oldName, name))
 	s.BroadcastToGroup(renameMsg)
 
 	s.Mu.Lock()
 	s.Groups[client.Group].History = append(s.Groups[client.Group].History, renameMsg)
 	s.Mu.Unlock()
 
-	appendToLog(client.Group, renameString)
+	appendToLog(client.Group, renameMsg.Content)
 }
 
 // /join

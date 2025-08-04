@@ -9,28 +9,8 @@ import (
 // ------------------ Terminal Logging Utilities ------------------
 
 func printInfo(msg string) {
-<<<<<<< HEAD
-	timestamp := time.Now().Format("2006/01/02 15:04:05")
-	fmt.Println(ColorCyan + timestamp + " " + msg + AnsiReset)
-}
-
-// printSuccess prints a green message (no timestamp).
-func printSuccess(msg string) {
-	fmt.Println(ColorGreen + msg + AnsiReset)
-}
-
-// printWarning prints a yellow warning message.
-func printWarning(msg string) {
-	fmt.Println(ColorYellow + msg + AnsiReset)
-}
-
-// printError prints a red error message.
-func printError(msg string) {
-	fmt.Println(ColorRed + msg + AnsiReset)
-=======
 	timestamp := "[" + time.Now().Format("2006/01/02 15:04:05") + "]"
 	fmt.Println(timestamp + " " + msg)
->>>>>>> 20a51ee (removed colored output on server side and added timestamps to all messages)
 }
 
 // printUsage prints usage instructions.
