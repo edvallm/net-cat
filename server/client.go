@@ -10,26 +10,13 @@ import (
 
 func (s *Server) handleClient(conn net.Conn) {
 	defer conn.Close()
-	//conn.Write([]byte(ClearScreen))
 	conn.Write([]byte(welcomeMessage))
 	reader := bufio.NewReader(conn)
 
-	var name string
-	for {
-		input, err := reader.ReadString('\n')
-		if err != nil {
-			printError("error reading name: " + err.Error())
-			return
-		}
-		name = strings.TrimSpace(input)
-		if name == "" {
-			continue
-		}
-		if s.IsNameTaken(name) {
-			conn.Write([]byte("This name is already taken. Please choose another one: "))
-			continue
-		}
-		break
+	name, err := s.SetName(reader, conn)
+	if err != nil {
+		fmt.Printf("Error: %v", err.Error())
+		return
 	}
 
 	groupName := defaultGroup
@@ -167,4 +154,25 @@ func (s *Server) ParseMessageOrCommand(client *Client, msg string) {
 	default:
 		s.Message(client, msg)
 	}
+}
+
+func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
+	var name string
+	for {
+		input, err := reader.ReadString('\n')
+		if err != nil {
+			printError("error reading name: " + err.Error())
+			return "", err
+		}
+		name = strings.TrimSpace(input)
+		if name == "" {
+			continue
+		}
+		if s.IsNameTaken(name) {
+			conn.Write([]byte("This name is already taken. Please choose another one: "))
+			continue
+		}
+		break
+	}
+	return name, nil
 }
