@@ -139,45 +139,6 @@ func IsPortValid(port string) bool {
 	return num > 0
 }
 
-// isPositiveInt returns the integer value of a string if it represents a positive number.
-func isPositiveInt(s string) (int, bool) {
-	if len(s) == 0 {
-		return 0, false
-	}
-	var n int
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			return 0, false
-		}
-		n = n*10 + int(c-'0')
-	}
-	return n, n > 0
-}
-
-// parseMaxClients returns a valid maxClients value or default if invalid.
-func parseMaxClients(arg string, args []string, color bool) int {
-	mc, ok := isPositiveInt(arg)
-	if ok && mc > 0 {
-		return mc
-	}
-	colorEnabled := color
-	if !colorEnabled {
-		for _, a := range args {
-			if a == "-c" || a == "--color" {
-				colorEnabled = true
-				break
-			}
-		}
-	}
-	warning := fmt.Sprintf("Warning: Invalid value for maxclients: %s. Using default (%d).", arg, DefaultMaxClients)
-	if colorEnabled {
-		fmt.Println(ColorYellow + warning + ColorReset)
-	} else {
-		fmt.Println(warning)
-	}
-	return DefaultMaxClients
-}
-
 func safeGo(fn func()) {
 	go func() {
 		defer func() {
