@@ -32,17 +32,20 @@ func (s *Server) ChangeName(client *Client, name string) {
 	s.Mu.Unlock()
 
 	// Format and broadcast rename message
-	renameMsg := fmt.Sprintf("[%s] %s changed their name to %s\n",
+	renameString := fmt.Sprintf("[%s] %s changed their name to %s\n",
 		time.Now().Format("2006-01-02 15:04:05"), oldName, name)
+	renameMsg := NewNameChangeMessage(client.Group, renameString)
+	s.BroadcastToGroup(renameMsg)
 
-	s.BroadcastToGroup(NewNameChangeMessage(client.Group, renameMsg))
+	s.Mu.Lock()
+	s.Groups[client.Group].History = append(s.Groups[client.Group].History, renameMsg)
+	s.Mu.Unlock()
 
-	appendToLog(client.Group, renameMsg)
+	appendToLog(client.Group, renameString)
 }
 
 // /join
 func (s *Server) JoinGroup(client *Client, groupname string) {
-
 	newGroup := strings.TrimSpace(groupname)
 	if newGroup == "" {
 		client.Conn.Write([]byte("Group name cannot be empty.\n"))
@@ -71,16 +74,27 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 	client.Group = newGroup
 	s.Mu.Unlock()
 
-	// Notify groups
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	s.BroadcastToGroup(NewSystemMessage(oldGroup, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name)))
-	s.BroadcastToGroup(NewSystemMessage(newGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name)))
-
-	// Terminal log
-	printInfo(fmt.Sprintf("%s moved to group [%s]\n", client.Name, newGroup))
-
 	// Send group history to client
 	s.SendHistory(client, newGroup)
+
+	// Notify groups
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
+	leaveMsg := NewSystemMessage(oldGroup, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name))
+	joinMsg := NewSystemMessage(newGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name))
+	s.BroadcastToGroup(leaveMsg)
+	s.BroadcastToGroup(joinMsg)
+
+	// Terminal log
+	printInfo(fmt.Sprintf("%s moved to group [%s]", client.Name, newGroup))
+
+	// Append messages to history
+	s.Mu.Lock()
+	s.Groups[oldGroup].History = append(s.Groups[oldGroup].History, leaveMsg)
+	s.Groups[newGroup].History = append(s.Groups[newGroup].History, joinMsg)
+	s.Mu.Unlock()
+
+	appendToLog(oldGroup, leaveMsg.Content)
+	appendToLog(newGroup, joinMsg.Content)
 }
 
 // /quit
@@ -93,10 +107,11 @@ func (s *Server) Quit(client *Client, reason string) {
 	s.removeClient(client, errors.New(reason))
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name)
-	s.BroadcastToGroup(NewSystemMessage(group, leaveMsg))
+	leaveMsg := NewSystemMessage(group, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name))
+	s.BroadcastToGroup(leaveMsg)
+	s.Groups[group].History = append(s.Groups[group].History, leaveMsg)
 
-	appendToLog(group, leaveMsg)
+	appendToLog(group, leaveMsg.Content)
 }
 
 // /clear
