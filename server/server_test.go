@@ -247,7 +247,7 @@ func TestParseArgs(t *testing.T) {
 // func TestServerStart(t *testing.T) {
 // 	s := server.NewServer("8081", defaultMaxClients, false)
 // 	go func() {
-// 		err := s.Run()
+// 		err := s.ListenAndAccept()
 // 		if err != nil {
 // 			t.Errorf("Server failed to start: %v", err)
 // 		}
@@ -264,7 +264,7 @@ func TestParseArgs(t *testing.T) {
 //
 // func TestHandleClient(t *testing.T) {
 // 	s := server.NewServer("8082", defaultMaxClients, false)
-// 	go s.Run()
+// 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //
 // 	conn1, err := net.Dial("tcp", "localhost:8082")
@@ -303,7 +303,7 @@ func TestParseArgs(t *testing.T) {
 //
 // func TestBroadcast(t *testing.T) {
 // 	s := server.NewServer("8083", defaultMaxClients, false)
-// 	go s.Run()
+// 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //
 // 	conn1, err := net.Dial("tcp", "localhost:8083")
@@ -342,7 +342,7 @@ func TestParseArgs(t *testing.T) {
 //
 // func TestServerShutdown(t *testing.T) {
 // 	s := server.NewServer("8084", defaultMaxClients, false)
-// 	go s.Run()
+// 	go s.ListenAndAccept()
 // 	time.Sleep(100 * time.Millisecond) // Give the server time to start
 //
 // 	// Signal server to shut down

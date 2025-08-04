@@ -40,8 +40,8 @@ func StartServer(args []string) {
 		fmt.Println(maxMsg)
 	}
 
-	// Run server accept loop
-	if err := s.Run(); err != nil {
+	// ListenAndAccept server accept loop
+	if err := s.ListenAndAccept(); err != nil {
 		printError(fmt.Sprintf("Server error: %v", err))
 		os.Exit(1)
 	}
@@ -107,8 +107,8 @@ func NewServer(config ServerConfiguration) (*Server, error) {
 	}, nil
 }
 
-// Run starts listening and accepts connections.
-func (s *Server) Run() error {
+// ListenAndAccept starts listening and accepts connections.
+func (s *Server) ListenAndAccept() error {
 
 	listener, err := net.Listen("tcp", ":"+s.Port)
 	if err != nil {
