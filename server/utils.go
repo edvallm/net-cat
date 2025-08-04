@@ -48,6 +48,7 @@ func (s *Server) printListening() {
 // ------------------ Client Utility Helpers ------------------
 
 func (s *Server) registerClient(name string, conn net.Conn) *Client {
+	s.Mu.Lock()
 	// Assign color deterministically
 	clientColor := userColors[len(s.Groups[defaultGroup].Clients)%len(userColors)]
 
@@ -59,6 +60,7 @@ func (s *Server) registerClient(name string, conn net.Conn) *Client {
 	}
 
 	s.Groups[defaultGroup].Clients[conn] = client
+	s.Mu.Unlock()
 
 	return client
 }

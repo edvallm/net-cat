@@ -21,9 +21,7 @@ func (s *Server) handleClient(conn net.Conn) {
 
 	s.InstatiateDefaultGroup()
 
-	s.Mu.Lock()
 	client := s.registerClient(name, conn)
-	s.Mu.Unlock()
 
 	// Welcome messages
 	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
