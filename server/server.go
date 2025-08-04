@@ -20,7 +20,7 @@ func StartServer(args []string) {
 	}
 
 	// Initialize server
-	s, err := NewServer(conf)
+	s, err := InitializeServer(conf)
 	if err != nil {
 		printError(fmt.Sprintf("unable to create server: %v", err))
 		os.Exit(1)
@@ -40,8 +40,8 @@ func StartServer(args []string) {
 		fmt.Println(maxMsg)
 	}
 
-	// Run server accept loop
-	if err := s.Run(); err != nil {
+	// ListenAndAccept server accept loop
+	if err := s.ListenAndAccept(); err != nil {
 		printError(fmt.Sprintf("Server error: %v", err))
 		os.Exit(1)
 	}
@@ -86,8 +86,8 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 	return conf, nil
 }
 
-// NewServer creates a Server with default settings and maps, and logs startup.
-func NewServer(config ServerConfiguration) (*Server, error) {
+// InitializeServer creates a Server with default settings and maps, and logs startup.
+func InitializeServer(config ServerConfiguration) (*Server, error) {
 	if config.port == "" {
 		config.port = DefaultPort
 	}
@@ -107,8 +107,8 @@ func NewServer(config ServerConfiguration) (*Server, error) {
 	}, nil
 }
 
-// Run starts listening and accepts connections.
-func (s *Server) Run() error {
+// ListenAndAccept starts listening and accepts connections.
+func (s *Server) ListenAndAccept() error {
 
 	listener, err := net.Listen("tcp", ":"+s.Port)
 	if err != nil {
