@@ -72,11 +72,12 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 	s.Mu.Unlock()
 
 	// Notify groups
-	s.BroadcastToGroup(NewSystemMessage(oldGroup, fmt.Sprintf("%s has left the group.\n", client.Name)))
-	s.BroadcastToGroup(NewSystemMessage(newGroup, fmt.Sprintf("%s has joined the group.\n", client.Name)))
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
+	s.BroadcastToGroup(NewSystemMessage(oldGroup, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name)))
+	s.BroadcastToGroup(NewSystemMessage(newGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name)))
 
 	// Terminal log
-	fmt.Printf("%s moved to group [%s]\n", client.Name, newGroup)
+	printInfo(fmt.Sprintf("%s moved to group [%s]\n", client.Name, newGroup))
 
 	// Send group history to client
 	s.SendHistory(client, newGroup)
