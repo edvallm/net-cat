@@ -131,23 +131,6 @@ func (s *Server) SendHistory(client *Client, groupName string) {
 			output = msg.Content
 		}
 		client.Conn.Write([]byte(output))
-
-		// if s.Color {
-		// 	if idx := strings.Index(line, "]: "); idx >= 0 {
-		// 		idx += 3
-		// 		prefix := line[:idx]
-		// 		rest := line[idx:]
-		// 		sender := extractNameFromMessage(line)
-		// 		senderClient := s.findClientByName(sender)
-		// 		senderColor := ColorYellow
-		// 		if senderClient != nil {
-		// 			senderColor = senderClient.Color
-		// 		}
-		// 		client.Conn.Write([]byte(senderColor + prefix + ColorReset + rest))
-		// 		continue
-		// 	}
-		// }
-		client.Conn.Write([]byte(output))
 	}
 }
 
