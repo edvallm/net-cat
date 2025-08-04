@@ -21,7 +21,6 @@ func (s *Server) handleClient(conn net.Conn) {
 
 	s.InstatiateDefaultGroup()
 
-	// Assign color based on count of existing clients
 	s.Mu.Lock()
 	client := s.registerClient(name, conn)
 	s.Mu.Unlock()
