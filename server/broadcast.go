@@ -40,9 +40,9 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 func colorizeMessage(msg BroadcastMessage) string {
 	switch msg.Type {
 	case BroadcastSystem:
-		return ColorCyan + msg.Content + ColorReset
+		return ColorCyan + msg.Content + AnsiReset
 	case BroadcastNameChange:
-		return ColorMagenta + msg.Content + ColorReset
+		return ColorMagenta + msg.Content + AnsiReset
 	case BroadcastUser:
 		color := msg.SenderColor
 		if color == "" {
@@ -52,7 +52,7 @@ func colorizeMessage(msg BroadcastMessage) string {
 			idx += 2
 			prefix := msg.Content[:idx]
 			rest := msg.Content[idx:]
-			return color + prefix + ColorReset + rest
+			return color + prefix + AnsiReset + rest
 		}
 	}
 	return msg.Content
