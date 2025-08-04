@@ -20,7 +20,7 @@ const welcomeMessage = "Welcome to TCP-Chat!\n" +
 const initialNamePrompt = "[ENTER YOUR NAME]: "
 
 const helpMessage = `
-📖 Available commands:
+Available commands:
   /name NEWNAME     → Change your name
   /join GROUP       → Join or create a group chat
   /groups           → Show all available groups
