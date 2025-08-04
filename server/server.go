@@ -64,9 +64,12 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 			if i+1 >= len(args) {
 				return conf, fmt.Errorf("error: Missing value for maxclients")
 			}
-			conf.maxClients = parseMaxClients(args[i+1], args, conf.color)
+			var mc int
+			if _, err := fmt.Sscanf(args[i+1], "%d", &mc); err != nil || mc <= 0 {
+				return conf, fmt.Errorf("error: Invalid value for maxclients")
+			}
+			conf.maxClients = mc
 			i++
-
 		default:
 			if strings.HasPrefix(args[i], "-") {
 				return conf, fmt.Errorf("error: Unknown flag: %v", args[i])
