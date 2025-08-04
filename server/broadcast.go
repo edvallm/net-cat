@@ -29,17 +29,13 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 		return
 	}
 
+	// Pre-format the broadcast message
+	output := formatBroadcastContent(msg, s.Color)
 	for _, client := range group.Clients {
-		output := formatBroadcastContent(msg, s.Color)
-
-		// Use closure to capture client and message safely
-		safeGo(func(c *Client, out string) func() {
-			return func() {
-				if _, err := c.Conn.Write([]byte(out)); err != nil {
-					s.removeClient(c, err)
-				}
-			}
-		}(client, output))
+		// Send synchronously to each client, removing any that error
+		if _, err := client.Conn.Write([]byte(output)); err != nil {
+			s.removeClient(client, err)
+		}
 	}
 }
 

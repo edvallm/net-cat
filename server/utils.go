@@ -139,23 +139,6 @@ func IsPortValid(port string) bool {
 	return num > 0
 }
 
-func safeGo(fn func()) {
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				printError(fmt.Sprintf("Recovered from panic: %v", r))
-			}
-		}()
-		fn()
-	}()
-}
-
-func safeWrite(conn net.Conn, msg string) {
-	safeGo(func() {
-		_, _ = conn.Write([]byte(msg))
-	})
-}
-
 // ------------------ Broadcast Message Constructors ------------------
 
 func NewSystemMessage(group, content string) BroadcastMessage {
