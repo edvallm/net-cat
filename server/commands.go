@@ -90,7 +90,7 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 func (s *Server) Quit(client *Client) {
 	group := client.Group // capture group before removal
 
-	safeWrite(client.Conn, "Disconnected from server. Goodbye!\n\n")
+	client.Conn.Write([]byte("Disconnected from server. Goodbye!\n\n"))
 	client.Conn.Close() // close connection before removing
 
 	s.removeClient(client, fmt.Errorf("client issued /quit"))
@@ -98,9 +98,7 @@ func (s *Server) Quit(client *Client) {
 	leaveMsg := fmt.Sprintf("%s has left our chat...\n", client.Name)
 	s.BroadcastToGroup(NewSystemMessage(group, leaveMsg))
 
-	safeGo(func() {
-		appendToLog(group, leaveMsg)
-	})
+	appendToLog(group, leaveMsg)
 }
 
 // /clear
