@@ -131,12 +131,12 @@ func (s *Server) totalClients() int {
 
 // IsPortValid checks if the port is a valid number between 1-65535.
 func IsPortValid(port string) bool {
-	var num int
+	var num uint16
 	n, err := fmt.Sscanf(port, "%d", &num)
 	if err != nil || n != 1 {
 		return false
 	}
-	return num >= 1 && num <= 65535
+	return num > 0
 }
 
 // isPositiveInt returns the integer value of a string if it represents a positive number.
