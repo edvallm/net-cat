@@ -19,30 +19,21 @@ func (s *Server) handleClient(conn net.Conn) {
 		return
 	}
 
-	groupName := defaultGroup
-
-	s.Mu.Lock()
-	// Ensure the group exists
-	if s.Groups[groupName] == nil {
-		s.Groups[groupName] = &Group{
-			Name:    groupName,
-			Clients: make(map[net.Conn]*Client),
-			History: []BroadcastMessage{},
-		}
-	}
+	s.InstatiateDefaultGroup()
 
 	// Assign color based on count of existing clients
+	s.Mu.Lock()
 	client := s.registerClient(name, conn)
 	s.Mu.Unlock()
 
 	// Welcome messages
-	client.Conn.Write([]byte("You are now in group: " + groupName + "\n\n"))
+	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
 	client.Conn.Write([]byte("Type /help to see all available commands.\n\n"))
 
-	s.SendHistory(client, groupName)
+	s.SendHistory(client, defaultGroup)
 
-	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, groupName))
-	s.BroadcastToGroup(NewSystemMessage(groupName, fmt.Sprintf("%s has joined our chat\n", client.Name)))
+	printSuccess(fmt.Sprintf("%s joined [%s] group", client.Name, defaultGroup))
+	s.BroadcastToGroup(NewSystemMessage(defaultGroup, fmt.Sprintf("%s has joined our chat\n", client.Name)))
 
 	for {
 		msg, err := reader.ReadString('\n')
@@ -177,4 +168,16 @@ func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 		break
 	}
 	return name, nil
+}
+
+func (s *Server) InstatiateDefaultGroup() {
+	s.Mu.Lock()
+	if s.Groups[defaultGroup] == nil {
+		s.Groups[defaultGroup] = &Group{
+			Name:    defaultGroup,
+			Clients: make(map[net.Conn]*Client),
+			History: []BroadcastMessage{},
+		}
+	}
+	s.Mu.Unlock()
 }
