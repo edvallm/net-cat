@@ -14,7 +14,7 @@ func (s *Server) handleClient(conn net.Conn) {
 
 	client, err := s.SetUpNewClient(reader, conn)
 	if err != nil {
-		s.HandleDisconnect(client)
+		s.Quit(client, "error setting up client")
 		return
 	}
 
