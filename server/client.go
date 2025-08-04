@@ -154,11 +154,11 @@ func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	return name, nil
 }
 
-func (s *Server) InstatiateDefaultGroup() {
+func (s *Server) InstatiateGroup(group string) {
 	s.Mu.Lock()
-	if s.Groups[defaultGroup] == nil {
-		s.Groups[defaultGroup] = &Group{
-			Name:    defaultGroup,
+	if s.Groups[group] == nil {
+		s.Groups[group] = &Group{
+			Name:    group,
 			Clients: make(map[net.Conn]*Client),
 			History: []BroadcastMessage{},
 		}
@@ -172,7 +172,7 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 		fmt.Printf("Error: %v", err.Error())
 		return nil, err
 	}
-	s.InstatiateDefaultGroup()
+	s.InstatiateGroup(defaultGroup)
 	client := s.registerClient(name, conn)
 	// Welcome messages
 	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n\n"))
