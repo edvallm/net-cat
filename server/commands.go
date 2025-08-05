@@ -78,8 +78,8 @@ func (s *Server) JoinGroup(client *Client, groupname string) {
 
 	// Notify groups
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := NewSystemMessage(oldGroup, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.Name))
-	joinMsg := NewSystemMessage(newGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name))
+	leaveMsg := NewSystemMessage(oldGroup, fmt.Sprintf("[%s] [%s] has left the chat.\n", timestamp, client.Name))
+	joinMsg := NewSystemMessage(newGroup, fmt.Sprintf("[%s] [%s] has joined the group [%s].\n", timestamp, client.Name, newGroup))
 	s.BroadcastToGroup(leaveMsg)
 	s.BroadcastToGroup(joinMsg)
 

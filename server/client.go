@@ -155,14 +155,13 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 	s.InstatiateGroup(defaultGroup)
 	client := s.registerClient(name, conn)
 	// Welcome messages
-	client.Conn.Write([]byte("You are now in group: " + defaultGroup + "\n"))
-	client.Conn.Write([]byte("Type /help to see all available commands.\n"))
+	client.Conn.Write([]byte("\nYou are now in group: " + defaultGroup + "\n"))
 
 	s.SendHistory(client, defaultGroup)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.Name, defaultGroup))
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] %s has joined the chat.\n", timestamp, client.Name))
+	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", timestamp, client.Name))
 	s.BroadcastToGroup(joinMsg)
 
 	s.Mu.Lock()
@@ -170,5 +169,7 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 	s.Mu.Unlock()
 
 	appendToLog(client.Group, joinMsg.Content)
+
+	client.Conn.Write([]byte(AnsiBold + "Type /help to see all available commands.\n" + AnsiReset))
 	return client, nil
 }
