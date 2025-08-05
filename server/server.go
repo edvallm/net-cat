@@ -27,7 +27,7 @@ func StartServer(args []string) {
 	}
 
 	// Print listening first (timestamped)
-	printInfo(fmt.Sprintf("Listening on port: %s", s.Port))
+	printInfo(fmt.Sprintf("Listening on port: %s", s.conf.port))
 
 	// Prepare and print Max clients message
 	printInfo(fmt.Sprintf("Max clients: %d", conf.maxClients))
@@ -97,21 +97,19 @@ func InitializeServer(config ServerConfiguration) (*Server, error) {
 	}
 
 	return &Server{
-		Groups:     make(map[string]*Group),
-		Mu:         sync.Mutex{},
-		Port:       config.port,
-		MaxClients: config.maxClients,
-		Color:      config.color,
-		Quitch:     make(chan struct{}),
+		Groups: make(map[string]*Group),
+		Mu:     sync.Mutex{},
+		conf:   config,
+		Quitch: make(chan struct{}),
 	}, nil
 }
 
 // ListenAndAccept starts listening and accepts connections.
 func (s *Server) ListenAndAccept() error {
 
-	listener, err := net.Listen("tcp", ":"+s.Port)
+	listener, err := net.Listen("tcp", ":"+s.conf.port)
 	if err != nil {
-		return fmt.Errorf("error listening on port %s: %w", s.Port, err)
+		return fmt.Errorf("error listening on port %s: %w", s.conf.port, err)
 	}
 	s.Listener = &listener
 	defer listener.Close()
@@ -131,7 +129,7 @@ func (s *Server) ListenAndAccept() error {
 		}
 
 		s.Mu.Lock()
-		if s.totalClients() >= s.MaxClients {
+		if s.totalClients() >= s.conf.maxClients {
 			s.Mu.Unlock()
 			conn.Write([]byte("Server is full. Try again later.\n"))
 			conn.Close()

@@ -19,13 +19,11 @@ type Group struct {
 }
 
 type Server struct {
-	Groups     map[string]*Group
-	Mu         sync.Mutex
-	Port       string
-	MaxClients int
-	Color      bool
-	Listener   *net.Listener
-	Quitch     chan struct{}
+	Groups   map[string]*Group
+	Mu       sync.Mutex
+	conf     ServerConfiguration
+	Listener *net.Listener
+	Quitch   chan struct{}
 }
 
 type ServerConfiguration struct {
