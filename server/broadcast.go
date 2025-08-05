@@ -46,7 +46,7 @@ func colorizeMessage(msg BroadcastMessage) string {
 	case BroadcastUser:
 		color := msg.SenderColor
 		if color == "" {
-			color = ColorYellow
+			return msg.Content
 		}
 		if idx := strings.Index(msg.Content, "]: "); idx >= 0 {
 			idx += 2
