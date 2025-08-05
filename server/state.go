@@ -5,34 +5,34 @@ import (
 	"sync"
 )
 
-type Client struct {
+type client struct {
 	conn  net.Conn
 	name  string
 	color string
 	group string
 }
 
-type Group struct {
+type group struct {
 	name    string
-	clients map[net.Conn]*Client
-	history []BroadcastMessage
+	clients map[net.Conn]*client
+	history []broadcastMessage
 }
 
-type Server struct {
-	groups   map[string]*Group
+type server struct {
+	groups   map[string]*group
 	mu       sync.Mutex
-	conf     ServerConfiguration
+	conf     serverConfiguration
 	listener *net.Listener
 	quitch   chan struct{}
 }
 
-type ServerConfiguration struct {
+type serverConfiguration struct {
 	port       string
 	maxClients int
 	color      bool
 }
 
-type BroadcastMessage struct {
+type broadcastMessage struct {
 	group       string
 	content     string
 	messageType string // system | user | namechange

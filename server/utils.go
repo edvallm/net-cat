@@ -20,12 +20,12 @@ func printUsage() {
 
 // ------------------ Client Utility Helpers ------------------
 
-func (s *Server) registerClient(name string, conn net.Conn) *Client {
+func (s *server) registerClient(name string, conn net.Conn) *client {
 	s.mu.Lock()
 	// Assign color deterministically
 	clientColor := userColors[len(s.groups[defaultGroup].clients)%len(userColors)]
 
-	client := &Client{
+	client := &client{
 		conn:  conn,
 		name:  name,
 		color: clientColor,
@@ -53,7 +53,7 @@ var userColors = []string{
 }
 
 // removeClient safely removes a client from all maps and logs the reason.
-func (s *Server) removeClient(client *Client, reason error) {
+func (s *server) removeClient(client *client, reason error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -66,7 +66,7 @@ func (s *Server) removeClient(client *Client, reason error) {
 	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, groupName, reason))
 }
 
-func (s *Server) totalClients() int {
+func (s *server) totalClients() int {
 	count := 0
 	for _, group := range s.groups {
 		count += len(group.clients)
@@ -77,7 +77,7 @@ func (s *Server) totalClients() int {
 // ------------------ Argument / Input Validation ------------------
 
 // IsPortValid checks if the port is a valid number between 1-65535.
-func IsPortValid(port string) bool {
+func isPortValid(port string) bool {
 	var num uint16
 	n, err := fmt.Sscanf(port, "%d", &num)
 	if err != nil || n != 1 {
@@ -88,14 +88,14 @@ func IsPortValid(port string) bool {
 
 // ------------------ Broadcast Message Constructors ------------------
 
-func NewSystemMessage(group, content string) BroadcastMessage {
-	return BroadcastMessage{group: group, content: content, messageType: "system"}
+func newSystemMessage(group, content string) broadcastMessage {
+	return broadcastMessage{group: group, content: content, messageType: "system"}
 }
 
-func NewUserMessage(group, content, senderColor string) BroadcastMessage {
-	return BroadcastMessage{group: group, content: content, messageType: "user", SenderColor: senderColor}
+func newUserMessage(group, content, senderColor string) broadcastMessage {
+	return broadcastMessage{group: group, content: content, messageType: "user", SenderColor: senderColor}
 }
 
-func NewNameChangeMessage(group, content string) BroadcastMessage {
-	return BroadcastMessage{group: group, content: content, messageType: "namechange"}
+func newNameChangeMessage(group, content string) broadcastMessage {
+	return broadcastMessage{group: group, content: content, messageType: "namechange"}
 }
