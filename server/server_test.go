@@ -100,20 +100,20 @@ func TestInitializeServer(t *testing.T) {
 			if expectedPort == "" {
 				expectedPort = DefaultPort
 			}
-			if s.Port != expectedPort {
-				t.Errorf("Expected port %s, got %s", expectedPort, s.Port)
+			if s.conf.port != expectedPort {
+				t.Errorf("Expected port %s, got %s", expectedPort, s.conf.port)
 			}
 
 			expectedClients := tt.max_clients
 			if expectedClients <= 0 {
 				expectedClients = DefaultMaxClients
 			}
-			if s.MaxClients != expectedClients {
-				t.Errorf("Expected max clients %d, got %d", expectedClients, s.MaxClients)
+			if s.conf.maxClients != expectedClients {
+				t.Errorf("Expected max clients %d, got %d", expectedClients, s.conf.maxClients)
 			}
 
-			if s.Color != tt.color {
-				t.Errorf("Expected color to be %t, got %t", tt.color, s.Color)
+			if s.conf.color != tt.color {
+				t.Errorf("Expected color to be %t, got %t", tt.color, s.conf.color)
 			}
 		})
 	}

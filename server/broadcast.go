@@ -23,7 +23,7 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 
 	// Pre-format the broadcast message
 	var output string
-	if s.Color {
+	if s.conf.color {
 		output = colorizeMessage(msg)
 	} else {
 		output = msg.Content
