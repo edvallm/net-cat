@@ -10,7 +10,7 @@ import (
 
 func printInfo(msg string) {
 	timestamp := "[" + time.Now().Format("2006/01/02 15:04:05") + "]"
-	fmt.Println(timestamp + msg)
+	fmt.Println(timestamp + " " + msg)
 }
 
 // printUsage prints usage instructions.
