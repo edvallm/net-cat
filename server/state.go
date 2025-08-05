@@ -6,24 +6,24 @@ import (
 )
 
 type Client struct {
-	Conn  net.Conn
-	Name  string
-	Color string
-	Group string
+	conn  net.Conn
+	name  string
+	color string
+	group string
 }
 
 type Group struct {
-	Name    string
-	Clients map[net.Conn]*Client
-	History []BroadcastMessage
+	name    string
+	clients map[net.Conn]*Client
+	history []BroadcastMessage
 }
 
 type Server struct {
-	Groups   map[string]*Group
-	Mu       sync.Mutex
+	groups   map[string]*Group
+	mu       sync.Mutex
 	conf     ServerConfiguration
-	Listener *net.Listener
-	Quitch   chan struct{}
+	listener *net.Listener
+	quitch   chan struct{}
 }
 
 type ServerConfiguration struct {
@@ -33,8 +33,8 @@ type ServerConfiguration struct {
 }
 
 type BroadcastMessage struct {
-	Group       string
-	Content     string
-	Type        string // system | user | namechange
+	group       string
+	content     string
+	messageType string // system | user | namechange
 	SenderColor string // used for "user" messages
 }

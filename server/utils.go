@@ -21,44 +21,55 @@ func printUsage() {
 // ------------------ Client Utility Helpers ------------------
 
 func (s *Server) registerClient(name string, conn net.Conn) *Client {
-	s.Mu.Lock()
+	s.mu.Lock()
 	// Assign color deterministically
-	clientColor := userColors[len(s.Groups[defaultGroup].Clients)%len(userColors)]
+	clientColor := userColors[len(s.groups[defaultGroup].clients)%len(userColors)]
 
 	client := &Client{
-		Conn:  conn,
-		Name:  name,
-		Color: clientColor,
-		Group: defaultGroup,
+		conn:  conn,
+		name:  name,
+		color: clientColor,
+		group: defaultGroup,
 	}
 
-	s.Groups[defaultGroup].Clients[conn] = client
-	s.Mu.Unlock()
+	s.groups[defaultGroup].clients[conn] = client
+	s.mu.Unlock()
 
 	return client
 }
 
 // userColors is the ANSI palette for client username coloring.
-var userColors = []string{ColorRed, ColorGreen, ColorYellow, ColorBlue, ColorMagenta, ColorCyan}
+var userColors = []string{
+	colorRed,
+	colorGreen,
+	colorYellow,
+	colorBlue,
+	colorMagenta,
+	colorCyan,
+	colorBrightRed,
+	colorBrightGreen,
+	colorBrightGreen,
+	colorBrightBlue,
+}
 
 // removeClient safely removes a client from all maps and logs the reason.
 func (s *Server) removeClient(client *Client, reason error) {
-	s.Mu.Lock()
-	defer s.Mu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
-	groupName := client.Group
-	group, exists := s.Groups[groupName]
+	groupName := client.group
+	group, exists := s.groups[groupName]
 	if exists {
-		delete(group.Clients, client.Conn)
+		delete(group.clients, client.conn)
 	}
 
-	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.Name, groupName, reason))
+	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, groupName, reason))
 }
 
 func (s *Server) totalClients() int {
 	count := 0
-	for _, group := range s.Groups {
-		count += len(group.Clients)
+	for _, group := range s.groups {
+		count += len(group.clients)
 	}
 	return count
 }
@@ -78,13 +89,13 @@ func IsPortValid(port string) bool {
 // ------------------ Broadcast Message Constructors ------------------
 
 func NewSystemMessage(group, content string) BroadcastMessage {
-	return BroadcastMessage{Group: group, Content: content, Type: "system"}
+	return BroadcastMessage{group: group, content: content, messageType: "system"}
 }
 
 func NewUserMessage(group, content, senderColor string) BroadcastMessage {
-	return BroadcastMessage{Group: group, Content: content, Type: "user", SenderColor: senderColor}
+	return BroadcastMessage{group: group, content: content, messageType: "user", SenderColor: senderColor}
 }
 
 func NewNameChangeMessage(group, content string) BroadcastMessage {
-	return BroadcastMessage{Group: group, Content: content, Type: "namechange"}
+	return BroadcastMessage{group: group, content: content, messageType: "namechange"}
 }

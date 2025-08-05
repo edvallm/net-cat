@@ -39,11 +39,11 @@ func (s *Server) handleClient(conn net.Conn) {
 
 func (s *Server) IsNameTaken(name string) bool {
 	// Check if name already exists in any group
-	s.Mu.Lock()
-	defer s.Mu.Unlock()
-	for _, group := range s.Groups {
-		for _, existingClient := range group.Clients {
-			if existingClient.Name == name {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, group := range s.groups {
+		for _, existingClient := range group.clients {
+			if existingClient.name == name {
 				return true
 			}
 		}
@@ -53,16 +53,16 @@ func (s *Server) IsNameTaken(name string) bool {
 
 // Send chat history for the group, preserving each user's color on the prefix
 func (s *Server) SendHistory(client *Client, groupName string) {
-	s.Mu.Lock()
-	group, ok := s.Groups[groupName]
+	s.mu.Lock()
+	group, ok := s.groups[groupName]
 	if !ok {
-		s.Mu.Unlock()
+		s.mu.Unlock()
 		return
 	}
 	// Create a new slice with the same length as the history
-	historyCopy := make([]BroadcastMessage, len(group.History))
-	copy(historyCopy, group.History) // copy the elements
-	s.Mu.Unlock()
+	historyCopy := make([]BroadcastMessage, len(group.history))
+	copy(historyCopy, group.history) // copy the elements
+	s.mu.Unlock()
 
 	for _, msg := range historyCopy {
 		// Pre-format the broadcast message
@@ -70,9 +70,9 @@ func (s *Server) SendHistory(client *Client, groupName string) {
 		if s.conf.color {
 			output = colorizeMessage(msg)
 		} else {
-			output = msg.Content
+			output = msg.content
 		}
-		client.Conn.Write([]byte(output))
+		client.conn.Write([]byte(output))
 	}
 }
 
@@ -135,15 +135,15 @@ func (s *Server) SetName(reader *bufio.Reader, conn net.Conn) (string, error) {
 }
 
 func (s *Server) InstatiateGroup(group string) {
-	s.Mu.Lock()
-	if s.Groups[group] == nil {
-		s.Groups[group] = &Group{
-			Name:    group,
-			Clients: make(map[net.Conn]*Client),
-			History: []BroadcastMessage{},
+	s.mu.Lock()
+	if s.groups[group] == nil {
+		s.groups[group] = &Group{
+			name:    group,
+			clients: make(map[net.Conn]*Client),
+			history: []BroadcastMessage{},
 		}
 	}
-	s.Mu.Unlock()
+	s.mu.Unlock()
 }
 
 func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, error) {
@@ -155,21 +155,21 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 	s.InstatiateGroup(defaultGroup)
 	client := s.registerClient(name, conn)
 	// Welcome messages
-	client.Conn.Write([]byte("\nYou are now in group: " + defaultGroup + "\n"))
+	client.conn.Write([]byte("\nYou are now in group: " + defaultGroup + "\n"))
 
 	s.SendHistory(client, defaultGroup)
-	printInfo(fmt.Sprintf("%s joined group [%s]", client.Name, defaultGroup))
+	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", timestamp, client.Name))
+	joinMsg := NewSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", timestamp, client.name))
 	s.BroadcastToGroup(joinMsg)
 
-	s.Mu.Lock()
-	s.Groups[client.Group].History = append(s.Groups[client.Group].History, joinMsg)
-	s.Mu.Unlock()
+	s.mu.Lock()
+	s.groups[client.group].history = append(s.groups[client.group].history, joinMsg)
+	s.mu.Unlock()
 
-	appendToLog(client.Group, joinMsg.Content)
+	appendToLog(client.group, joinMsg.content)
 
-	client.Conn.Write([]byte(AnsiBold + "Type /help to see all available commands.\n" + AnsiReset))
+	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + colorReset))
 	return client, nil
 }
