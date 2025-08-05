@@ -102,6 +102,7 @@ func InitializeServer(config ServerConfiguration) (*Server, error) {
 		Port:       config.port,
 		MaxClients: config.maxClients,
 		Color:      config.color,
+		Quitch:     make(chan struct{}),
 	}, nil
 }
 
@@ -112,13 +113,21 @@ func (s *Server) ListenAndAccept() error {
 	if err != nil {
 		return fmt.Errorf("error listening on port %s: %w", s.Port, err)
 	}
+	s.Listener = &listener
 	defer listener.Close()
+
+	go s.watchShutdown(listener)
 
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			printInfo(fmt.Sprintf("Accept error: %v", err))
-			continue
+			select {
+			case <-s.Quitch:
+				return nil
+			default:
+				printInfo(fmt.Sprintf("Accept error: %v", err))
+				continue
+			}
 		}
 
 		s.Mu.Lock()
@@ -132,4 +141,23 @@ func (s *Server) ListenAndAccept() error {
 
 		go s.handleClient(conn)
 	}
+}
+
+// Stops the listener, effectively shutting down the server
+func (s *Server) StopServer() error {
+	select {
+	case <-s.Quitch:
+		// skipping if already closed
+	default:
+		close(s.Quitch)
+	}
+	if s.Listener != nil {
+		return (*s.Listener).Close()
+	}
+	return nil
+}
+
+func (s *Server) watchShutdown(listener net.Listener) {
+	<-s.Quitch
+	listener.Close()
 }
