@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 
 	"github.com/jroimartin/gocui"
 )
@@ -43,7 +44,26 @@ func receiveLoop(g *gocui.Gui, conn net.Conn) {
 			return
 		}
 
-		line := string(buf[:n])
+		line := strings.TrimSpace(string(buf[:n]))
+
+		if line == "Disconnected from server. Goodbye!" {
+			g.Update(func(gui *gocui.Gui) error {
+				if chat, err2 := gui.View("chat"); err2 == nil {
+					fmt.Fprintln(chat, "\n[Disconnected from server]")
+				}
+				return nil
+			})
+
+			go func() {
+				// wait before exiting
+				time.Sleep(1500 * time.Millisecond)
+				g.Update(func(gui *gocui.Gui) error {
+					return gocui.ErrQuit
+				})
+			}()
+
+			return
+		}
 
 		g.Update(func(gui *gocui.Gui) error {
 			chat, errView := gui.View("chat")
@@ -59,7 +79,7 @@ func receiveLoop(g *gocui.Gui, conn net.Conn) {
 			}
 
 			// Otherwise, append normally
-			fmt.Fprint(chat, line)
+			fmt.Fprintln(chat, line)
 			return nil
 		})
 	}
