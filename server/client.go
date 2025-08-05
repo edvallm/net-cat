@@ -170,6 +170,6 @@ func (s *Server) SetUpNewClient(reader *bufio.Reader, conn net.Conn) (*Client, e
 
 	appendToLog(client.group, joinMsg.content)
 
-	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + colorReset))
+	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + ansiReset))
 	return client, nil
 }
