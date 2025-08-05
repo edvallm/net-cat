@@ -49,7 +49,7 @@ func StartServer(args []string) {
 func ParseArgs(args []string) (ServerConfiguration, error) {
 	conf := ServerConfiguration{
 		port:       DefaultPort,
-		maxClients: DefaultMaxClients,
+		maxClients: defaultMaxClients,
 		color:      false,
 	}
 	portSet := false
@@ -90,17 +90,17 @@ func InitializeServer(config ServerConfiguration) (*Server, error) {
 		config.port = DefaultPort
 	}
 	if config.maxClients <= 0 {
-		config.maxClients = DefaultMaxClients
+		config.maxClients = defaultMaxClients
 	}
 	if !IsPortValid(config.port) {
 		return nil, fmt.Errorf("error: Invalid port number: %s", config.port)
 	}
 
 	return &Server{
-		Groups: make(map[string]*Group),
-		Mu:     sync.Mutex{},
+		groups: make(map[string]*Group),
+		mu:     sync.Mutex{},
 		conf:   config,
-		Quitch: make(chan struct{}),
+		quitch: make(chan struct{}),
 	}, nil
 }
 
@@ -111,7 +111,7 @@ func (s *Server) ListenAndAccept() error {
 	if err != nil {
 		return fmt.Errorf("error listening on port %s: %w", s.conf.port, err)
 	}
-	s.Listener = &listener
+	s.listener = &listener
 	defer listener.Close()
 
 	go s.watchShutdown(listener)
@@ -120,7 +120,7 @@ func (s *Server) ListenAndAccept() error {
 		conn, err := listener.Accept()
 		if err != nil {
 			select {
-			case <-s.Quitch:
+			case <-s.quitch:
 				return nil
 			default:
 				printInfo(fmt.Sprintf("Accept error: %v", err))
@@ -128,14 +128,14 @@ func (s *Server) ListenAndAccept() error {
 			}
 		}
 
-		s.Mu.Lock()
+		s.mu.Lock()
 		if s.totalClients() >= s.conf.maxClients {
-			s.Mu.Unlock()
+			s.mu.Unlock()
 			conn.Write([]byte("Server is full. Try again later.\n"))
 			conn.Close()
 			continue
 		}
-		s.Mu.Unlock()
+		s.mu.Unlock()
 
 		go s.handleClient(conn)
 	}
@@ -144,18 +144,18 @@ func (s *Server) ListenAndAccept() error {
 // Stops the listener, effectively shutting down the server
 func (s *Server) StopServer() error {
 	select {
-	case <-s.Quitch:
+	case <-s.quitch:
 		// skipping if already closed
 	default:
-		close(s.Quitch)
+		close(s.quitch)
 	}
-	if s.Listener != nil {
-		return (*s.Listener).Close()
+	if s.listener != nil {
+		return (*s.listener).Close()
 	}
 	return nil
 }
 
 func (s *Server) watchShutdown(listener net.Listener) {
-	<-s.Quitch
+	<-s.quitch
 	listener.Close()
 }

@@ -13,9 +13,9 @@ const (
 
 // BroadcastToGroup sends a message to all clients in a group with optional coloring.
 func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
-	s.Mu.Lock()
-	group := s.Groups[msg.Group]
-	s.Mu.Unlock()
+	s.mu.Lock()
+	group := s.groups[msg.group]
+	s.mu.Unlock()
 
 	if group == nil {
 		return
@@ -26,11 +26,11 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 	if s.conf.color {
 		output = colorizeMessage(msg)
 	} else {
-		output = msg.Content
+		output = msg.content
 	}
-	for _, client := range group.Clients {
+	for _, client := range group.clients {
 		// Send synchronously to each client, removing any that error
-		if _, err := client.Conn.Write([]byte(output)); err != nil {
+		if _, err := client.conn.Write([]byte(output)); err != nil {
 			s.removeClient(client, err)
 		}
 	}
@@ -38,22 +38,22 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 
 // formatBroadcastContent returns the final string with or without color depending on type and flags.
 func colorizeMessage(msg BroadcastMessage) string {
-	switch msg.Type {
+	switch msg.messageType {
 	case BroadcastSystem:
-		return ColorCyan + msg.Content + AnsiReset
+		return colorCyan + msg.content + ansiReset
 	case BroadcastNameChange:
-		return ColorMagenta + msg.Content + AnsiReset
+		return colorMagenta + msg.content + ansiReset
 	case BroadcastUser:
 		color := msg.SenderColor
 		if color == "" {
-			return msg.Content
+			return msg.content
 		}
-		if idx := strings.Index(msg.Content, "]: "); idx >= 0 {
+		if idx := strings.Index(msg.content, "]: "); idx >= 0 {
 			idx += 2
-			prefix := msg.Content[:idx]
-			rest := msg.Content[idx:]
-			return color + prefix + AnsiReset + rest
+			prefix := msg.content[:idx]
+			rest := msg.content[idx:]
+			return color + prefix + ansiReset + rest
 		}
 	}
-	return msg.Content
+	return msg.content
 }
