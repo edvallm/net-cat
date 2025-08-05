@@ -78,12 +78,12 @@ func TestInitializeServer(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := ServerConfiguration{
+			cfg := serverConfiguration{
 				port:       tt.port,
 				maxClients: tt.max_clients,
 				color:      tt.color,
 			}
-			s, err := InitializeServer(cfg)
+			s, err := initializeServer(cfg)
 
 			if tt.want_error {
 				if err == nil {
@@ -221,7 +221,7 @@ func TestParseArgs(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res, err := ParseArgs(tt.args)
+			res, err := parseArgs(tt.args)
 
 			if tt.want_error {
 				if err == nil {

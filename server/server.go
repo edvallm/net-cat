@@ -12,7 +12,7 @@ import (
 // StartServer parses args, initializes and runs the server.
 func StartServer(args []string) {
 	// Parse CLI arguments
-	conf, err := ParseArgs(args)
+	conf, err := parseArgs(args)
 	if err != nil {
 		fmt.Println(err)
 		printUsage()
@@ -20,7 +20,7 @@ func StartServer(args []string) {
 	}
 
 	// Initialize server
-	s, err := InitializeServer(conf)
+	s, err := initializeServer(conf)
 	if err != nil {
 		printInfo(fmt.Sprintf("unable to create server: %v", err))
 		os.Exit(1)
@@ -39,15 +39,15 @@ func StartServer(args []string) {
 	}
 
 	// ListenAndAccept server accept loop
-	if err := s.ListenAndAccept(); err != nil {
+	if err := s.listenAndAccept(); err != nil {
 		printInfo(fmt.Sprintf("Server error: %v", err))
 		os.Exit(1)
 	}
 }
 
 // ParseArgs handles --color/-c, --maxclients/-m, and optional port.
-func ParseArgs(args []string) (ServerConfiguration, error) {
-	conf := ServerConfiguration{
+func parseArgs(args []string) (serverConfiguration, error) {
+	conf := serverConfiguration{
 		port:       DefaultPort,
 		maxClients: defaultMaxClients,
 		color:      false,
@@ -85,19 +85,19 @@ func ParseArgs(args []string) (ServerConfiguration, error) {
 }
 
 // InitializeServer creates a Server with default settings and maps, and logs startup.
-func InitializeServer(config ServerConfiguration) (*Server, error) {
+func initializeServer(config serverConfiguration) (*server, error) {
 	if config.port == "" {
 		config.port = DefaultPort
 	}
 	if config.maxClients <= 0 {
 		config.maxClients = defaultMaxClients
 	}
-	if !IsPortValid(config.port) {
+	if !isPortValid(config.port) {
 		return nil, fmt.Errorf("error: Invalid port number: %s", config.port)
 	}
 
-	return &Server{
-		groups: make(map[string]*Group),
+	return &server{
+		groups: make(map[string]*group),
 		mu:     sync.Mutex{},
 		conf:   config,
 		quitch: make(chan struct{}),
@@ -105,7 +105,7 @@ func InitializeServer(config ServerConfiguration) (*Server, error) {
 }
 
 // ListenAndAccept starts listening and accepts connections.
-func (s *Server) ListenAndAccept() error {
+func (s *server) listenAndAccept() error {
 
 	listener, err := net.Listen("tcp", ":"+s.conf.port)
 	if err != nil {
@@ -142,7 +142,7 @@ func (s *Server) ListenAndAccept() error {
 }
 
 // Stops the listener, effectively shutting down the server
-func (s *Server) StopServer() error {
+func (s *server) StopServer() error {
 	select {
 	case <-s.quitch:
 		// skipping if already closed
@@ -155,7 +155,7 @@ func (s *Server) StopServer() error {
 	return nil
 }
 
-func (s *Server) watchShutdown(listener net.Listener) {
+func (s *server) watchShutdown(listener net.Listener) {
 	<-s.quitch
 	listener.Close()
 }

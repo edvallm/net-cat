@@ -6,13 +6,13 @@ import (
 
 // Constants for message types
 const (
-	BroadcastSystem     = "system"
-	BroadcastUser       = "user"
-	BroadcastNameChange = "namechange"
+	broadcastSystem     = "system"
+	broadcastUser       = "user"
+	broadcastNameChange = "namechange"
 )
 
 // BroadcastToGroup sends a message to all clients in a group with optional coloring.
-func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
+func (s *server) broadcastToGroup(msg broadcastMessage) {
 	s.mu.Lock()
 	group := s.groups[msg.group]
 	s.mu.Unlock()
@@ -37,13 +37,13 @@ func (s *Server) BroadcastToGroup(msg BroadcastMessage) {
 }
 
 // formatBroadcastContent returns the final string with or without color depending on type and flags.
-func colorizeMessage(msg BroadcastMessage) string {
+func colorizeMessage(msg broadcastMessage) string {
 	switch msg.messageType {
-	case BroadcastSystem:
+	case broadcastSystem:
 		return colorCyan + msg.content + ansiReset
-	case BroadcastNameChange:
+	case broadcastNameChange:
 		return colorMagenta + msg.content + ansiReset
-	case BroadcastUser:
+	case broadcastUser:
 		color := msg.SenderColor
 		if color == "" {
 			return msg.content
