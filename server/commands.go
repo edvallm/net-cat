@@ -8,7 +8,7 @@ import (
 )
 
 // /name
-func (s *server) changeName(client *client, name string) {
+func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		client.conn.Write([]byte("Name cannot be empty.\n"))
@@ -38,7 +38,7 @@ func (s *server) changeName(client *client, name string) {
 }
 
 // /join
-func (s *server) joinGroup(client *client, groupname string) {
+func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
 	if newGroup == "" {
 		client.conn.Write([]byte("Group name cannot be empty.\n"))
@@ -91,7 +91,7 @@ func (s *server) joinGroup(client *client, groupname string) {
 }
 
 // /quit
-func (s *server) quit(client *client, reason string) {
+func (s *server) quitCommand(client *client, reason string) {
 	group := client.group // capture group before removal
 
 	client.conn.Write([]byte("Disconnected from server. Goodbye!\n"))
@@ -108,13 +108,13 @@ func (s *server) quit(client *client, reason string) {
 }
 
 // /clear
-func (s *server) clear(client *client) {
+func (s *server) clearScreenCommand(client *client) {
 	// Sends ANSI escape sequence to clear terminal screen (compatible with most terminals)
 	client.conn.Write([]byte(clearScreen))
 }
 
 // /who
-func (s *server) who(client *client) {
+func (s *server) whoCommand(client *client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -128,7 +128,7 @@ func (s *server) who(client *client) {
 }
 
 // /groups
-func (s *server) groupList(client *client) {
+func (s *server) groupListCommand(client *client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -141,17 +141,17 @@ func (s *server) groupList(client *client) {
 }
 
 // /whereami
-func (s *server) whereAmI(client *client) {
+func (s *server) whereAmICommand(client *client) {
 	client.conn.Write([]byte("You are currently in group: " + client.group + "\n"))
 }
 
 // /help
-func (s *server) help(client *client) {
+func (s *server) helpCommand(client *client) {
 	client.conn.Write([]byte(helpMessage))
 }
 
 // Regular message
-func (s *server) message(client *client, msg string) {
+func (s *server) messageCommand(client *client, msg string) {
 	timestamp := time.Now().Format("2006-01-02 15:04:05")
 	fullMsg := fmt.Sprintf("[%s][%s]: %s\n", timestamp, client.name, msg)
 

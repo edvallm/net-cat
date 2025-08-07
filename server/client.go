@@ -15,14 +15,14 @@ func (s *server) handleClient(conn net.Conn) {
 
 	client, err := s.setUpNewClient(reader, conn)
 	if err != nil {
-		s.quit(client, "error setting up client")
+		s.quitCommand(client, "error setting up client")
 		return
 	}
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			s.quit(client, "client disconnected")
+			s.quitCommand(client, "client disconnected")
 			return
 		}
 
@@ -82,31 +82,26 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	switch {
 	case strings.HasPrefix(msg, "/name "):
 		newNickname := strings.TrimPrefix(msg, "/name ")
-		s.changeName(client, newNickname)
+		s.changeNameCommand(client, newNickname)
 
 	case strings.HasPrefix(msg, "/join "):
 		groupToJoin := strings.TrimPrefix(msg, "/join ")
-		s.joinGroup(client, groupToJoin)
+		s.joinGroupCommand(client, groupToJoin)
 
 	case msg == "/groups":
-		s.groupList(client)
-
+		s.groupListCommand(client)
 	case msg == "/whereami":
-		s.whereAmI(client)
-
+		s.whereAmICommand(client)
 	case msg == "/who":
-		s.who(client)
-
+		s.whoCommand(client)
 	case msg == "/help":
-		s.help(client)
-
+		s.helpCommand(client)
 	case msg == "/clear":
-		s.clear(client)
-
+		s.clearScreenCommand(client)
 	case msg == "/quit":
-		s.quit(client, "client issued /quit command")
+		s.quitCommand(client, "client issued /quit command")
 	default:
-		s.message(client, msg)
+		s.messageCommand(client, msg)
 	}
 }
 
