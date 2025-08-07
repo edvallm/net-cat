@@ -6,7 +6,19 @@ import (
 	"time"
 )
 
-// ------------------ Terminal Logging Utilities ------------------
+// userColors is the ANSI palette for client username coloring.
+var userColors = []string{
+	colorRed,
+	colorGreen,
+	colorYellow,
+	colorBlue,
+	colorMagenta,
+	colorCyan,
+	colorBrightRed,
+	colorBrightGreen,
+	colorBrightGreen,
+	colorBrightBlue,
+}
 
 func printInfo(msg string) {
 	fmt.Printf("[%s] %s\n", getTimestamp(), msg)
@@ -41,21 +53,6 @@ func (s *server) registerClient(name string, conn net.Conn) *client {
 	return client
 }
 
-// userColors is the ANSI palette for client username coloring.
-var userColors = []string{
-	colorRed,
-	colorGreen,
-	colorYellow,
-	colorBlue,
-	colorMagenta,
-	colorCyan,
-	colorBrightRed,
-	colorBrightGreen,
-	colorBrightGreen,
-	colorBrightBlue,
-}
-
-// removeClient safely removes a client from all maps and logs the reason.
 func (s *server) removeClient(client *client, reason error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
