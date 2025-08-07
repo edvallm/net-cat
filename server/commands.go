@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 // /name
@@ -26,8 +25,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 	s.mu.Unlock()
 
 	// Format and broadcast rename message
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	renameMsg := newNameChangeMessage(client.group, fmt.Sprintf("[%s] %s changed their name to %s\n", timestamp, oldName, name))
+	renameMsg := newNameChangeMessage(client.group, fmt.Sprintf("[%s] %s changed their name to %s\n", getTimestamp(), oldName, name))
 	s.broadcastToGroup(renameMsg)
 
 	s.mu.Lock()
@@ -71,9 +69,8 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	s.sendHistory(client, newGroup)
 
 	// Notify groups
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := newSystemMessage(oldGroup, fmt.Sprintf("[%s] [%s] has left the chat.\n", timestamp, client.name))
-	joinMsg := newSystemMessage(newGroup, fmt.Sprintf("[%s] [%s] has joined the group [%s].\n", timestamp, client.name, newGroup))
+	leaveMsg := newSystemMessage(oldGroup, fmt.Sprintf("[%s] [%s] has left the group.\n", getTimestamp(), client.name))
+	joinMsg := newSystemMessage(newGroup, fmt.Sprintf("[%s] [%s] has joined the group [%s].\n", getTimestamp(), client.name, newGroup))
 	s.broadcastToGroup(leaveMsg)
 	s.broadcastToGroup(joinMsg)
 
@@ -99,8 +96,7 @@ func (s *server) quitCommand(client *client, reason string) {
 
 	s.removeClient(client, errors.New(reason))
 
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := newSystemMessage(group, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.name))
+	leaveMsg := newSystemMessage(group, fmt.Sprintf("[%s] %s has left the chat.\n", getTimestamp(), client.name))
 	s.broadcastToGroup(leaveMsg)
 	s.groups[group].history = append(s.groups[group].history, leaveMsg)
 
@@ -152,8 +148,7 @@ func (s *server) helpCommand(client *client) {
 
 // Regular message
 func (s *server) messageCommand(client *client, msg string) {
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	fullMsg := fmt.Sprintf("[%s][%s]: %s\n", timestamp, client.name, msg)
+	fullMsg := fmt.Sprintf("[%s][%s]: %s\n", getTimestamp(), client.name, msg)
 
 	s.mu.Lock()
 	group := client.group

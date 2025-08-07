@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"strings"
-	"time"
 )
 
 func (s *server) handleClient(conn net.Conn) {
@@ -154,8 +153,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, e
 	s.sendHistory(client, defaultGroup)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	joinMsg := newSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", timestamp, client.name))
+	joinMsg := newSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", getTimestamp(), client.name))
 	s.broadcastToGroup(joinMsg)
 
 	s.mu.Lock()
