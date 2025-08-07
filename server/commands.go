@@ -15,13 +15,12 @@ func (s *server) changeName(client *client, name string) {
 		return
 	}
 
-	s.mu.Lock()
 	if s.isNameTaken(name) {
-		s.mu.Unlock()
 		client.conn.Write([]byte("Name is already taken.\n"))
 		return
 	}
 
+	s.mu.Lock()
 	oldName := client.name
 	client.name = name
 	s.mu.Unlock()
