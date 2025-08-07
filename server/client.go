@@ -51,9 +51,9 @@ func (s *server) isNameTaken(name string) bool {
 }
 
 // Send chat history for the group, preserving each user's color on the prefix
-func (s *server) sendHistory(client *client, groupName string) {
+func (s *server) sendHistory(client *client) {
 	s.mu.Lock()
-	group, ok := s.groups[groupName]
+	group, ok := s.groups[client.group]
 	if !ok {
 		s.mu.Unlock()
 		return
@@ -149,8 +149,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, e
 	client := s.registerClient(name, conn)
 	// Welcome messages
 	client.conn.Write([]byte("\nYou are now in group: " + defaultGroup + "\n"))
-
-	s.sendHistory(client, defaultGroup)
+	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 
 	joinMsg := newSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", getTimestamp(), client.name))

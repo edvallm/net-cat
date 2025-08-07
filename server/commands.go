@@ -66,7 +66,7 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	s.mu.Unlock()
 
 	// Send group history to client
-	s.sendHistory(client, newGroup)
+	s.sendHistory(client)
 
 	// Notify groups
 	leaveMsg := newSystemMessage(oldGroup, fmt.Sprintf("[%s] [%s] has left the group.\n", getTimestamp(), client.name))
