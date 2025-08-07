@@ -15,14 +15,14 @@ func (s *server) handleClient(conn net.Conn) {
 
 	client, err := s.setUpNewClient(reader, conn)
 	if err != nil {
-		s.Quit(client, "error setting up client")
+		s.quit(client, "error setting up client")
 		return
 	}
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			s.Quit(client, "client disconnected")
+			s.quit(client, "client disconnected")
 			return
 		}
 
@@ -104,8 +104,7 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 		s.clear(client)
 
 	case msg == "/quit":
-		s.Quit(client, "client issued /quit command")
-
+		s.quit(client, "client issued /quit command")
 	default:
 		s.message(client, msg)
 	}

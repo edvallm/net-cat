@@ -91,7 +91,7 @@ func (s *server) joinGroup(client *client, groupname string) {
 }
 
 // /quit
-func (s *server) Quit(client *client, reason string) {
+func (s *server) quit(client *client, reason string) {
 	group := client.group // capture group before removal
 
 	client.conn.Write([]byte("Disconnected from server. Goodbye!\n"))
