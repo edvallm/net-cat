@@ -15,18 +15,12 @@ func (s *server) changeName(client *client, name string) {
 		return
 	}
 
-	s.mu.Lock()
-	// Check if name already exists in any group
-	for _, group := range s.groups {
-		for _, other := range group.clients {
-			if other.name == name {
-				s.mu.Unlock()
-				client.conn.Write([]byte("Name is already taken.\n"))
-				return
-			}
-		}
+	if s.isNameTaken(name) {
+		client.conn.Write([]byte("Name is already taken.\n"))
+		return
 	}
 
+	s.mu.Lock()
 	oldName := client.name
 	client.name = name
 	s.mu.Unlock()
