@@ -24,6 +24,7 @@ type server struct {
 	conf     serverConfiguration
 	listener *net.Listener
 	quitch   chan struct{}
+	colorSeq int
 }
 
 type serverConfiguration struct {
