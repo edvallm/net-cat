@@ -6,11 +6,26 @@ import (
 	"time"
 )
 
-// ------------------ Terminal Logging Utilities ------------------
+// userColors is the ANSI palette for client username coloring.
+var userColors = []string{
+	colorRed,
+	colorGreen,
+	colorYellow,
+	colorBlue,
+	colorMagenta,
+	colorCyan,
+	colorBrightRed,
+	colorBrightGreen,
+	colorBrightGreen,
+	colorBrightBlue,
+}
 
 func printInfo(msg string) {
-	timestamp := "[" + time.Now().Format("2006/01/02 15:04:05") + "]"
-	fmt.Println(timestamp + " " + msg)
+	fmt.Printf("[%s] %s\n", getTimestamp(), msg)
+}
+
+func getTimestamp() string {
+	return time.Now().Format("2006/01/02 15:04:05")
 }
 
 // printUsage prints usage instructions.
@@ -38,21 +53,6 @@ func (s *server) registerClient(name string, conn net.Conn) *client {
 	return client
 }
 
-// userColors is the ANSI palette for client username coloring.
-var userColors = []string{
-	colorRed,
-	colorGreen,
-	colorYellow,
-	colorBlue,
-	colorMagenta,
-	colorCyan,
-	colorBrightRed,
-	colorBrightGreen,
-	colorBrightGreen,
-	colorBrightBlue,
-}
-
-// removeClient safely removes a client from all maps and logs the reason.
 func (s *server) removeClient(client *client, reason error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -84,18 +84,4 @@ func isPortValid(port string) bool {
 		return false
 	}
 	return num > 0
-}
-
-// ------------------ Broadcast Message Constructors ------------------
-
-func newSystemMessage(group, content string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "system"}
-}
-
-func newUserMessage(group, content, senderColor string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "user", SenderColor: senderColor}
-}
-
-func newNameChangeMessage(group, content string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "namechange"}
 }

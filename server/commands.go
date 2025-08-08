@@ -4,11 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 // /name
-func (s *server) changeName(client *client, name string) {
+func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		client.conn.Write([]byte("Name cannot be empty.\n"))
@@ -26,19 +25,23 @@ func (s *server) changeName(client *client, name string) {
 	s.mu.Unlock()
 
 	// Format and broadcast rename message
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	renameMsg := newNameChangeMessage(client.group, fmt.Sprintf("[%s] %s changed their name to %s\n", timestamp, oldName, name))
-	s.broadcastToGroup(renameMsg)
+	renameMsg := nameChangeMessage{
+		group:     client.group,
+		timestamp: getTimestamp(),
+		oldName:   oldName,
+		newName:   client.name,
+	}
+	s.broadcastMessage(renameMsg)
 
 	s.mu.Lock()
 	s.groups[client.group].history = append(s.groups[client.group].history, renameMsg)
 	s.mu.Unlock()
 
-	appendToLog(client.group, renameMsg.content)
+	appendToLog(renameMsg)
 }
 
 // /join
-func (s *server) joinGroup(client *client, groupname string) {
+func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
 	if newGroup == "" {
 		client.conn.Write([]byte("Group name cannot be empty.\n"))
@@ -68,14 +71,21 @@ func (s *server) joinGroup(client *client, groupname string) {
 	s.mu.Unlock()
 
 	// Send group history to client
-	s.sendHistory(client, newGroup)
+	s.sendHistory(client)
 
 	// Notify groups
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := newSystemMessage(oldGroup, fmt.Sprintf("[%s] [%s] has left the chat.\n", timestamp, client.name))
-	joinMsg := newSystemMessage(newGroup, fmt.Sprintf("[%s] [%s] has joined the group [%s].\n", timestamp, client.name, newGroup))
-	s.broadcastToGroup(leaveMsg)
-	s.broadcastToGroup(joinMsg)
+	leaveMsg := systemMessage{
+		group:     oldGroup,
+		content:   fmt.Sprintf("[%s] has left the group.", client.name),
+		timestamp: getTimestamp(),
+	}
+	joinMsg := systemMessage{
+		group:     newGroup,
+		content:   fmt.Sprintf("[%s] has joined the group [%s].", client.name, newGroup),
+		timestamp: getTimestamp(),
+	}
+	s.broadcastMessage(leaveMsg)
+	s.broadcastMessage(joinMsg)
 
 	// Terminal log
 	printInfo(fmt.Sprintf("%s moved to group [%s]", client.name, newGroup))
@@ -86,12 +96,15 @@ func (s *server) joinGroup(client *client, groupname string) {
 	s.groups[newGroup].history = append(s.groups[newGroup].history, joinMsg)
 	s.mu.Unlock()
 
-	appendToLog(oldGroup, leaveMsg.content)
-	appendToLog(newGroup, joinMsg.content)
+	appendToLog(leaveMsg)
+	appendToLog(joinMsg)
 }
 
 // /quit
-func (s *server) Quit(client *client, reason string) {
+func (s *server) quitCommand(client *client, reason string) {
+	if client == nil {
+		return
+	}
 	group := client.group // capture group before removal
 
 	client.conn.Write([]byte("Disconnected from server. Goodbye!\n"))
@@ -99,22 +112,26 @@ func (s *server) Quit(client *client, reason string) {
 
 	s.removeClient(client, errors.New(reason))
 
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	leaveMsg := newSystemMessage(group, fmt.Sprintf("[%s] %s has left the chat.\n", timestamp, client.name))
-	s.broadcastToGroup(leaveMsg)
+	leaveMsg := systemMessage{
+		group:     group,
+		content:   fmt.Sprintf("%s has left the chat.", client.name),
+		timestamp: getTimestamp(),
+	}
+	s.broadcastMessage(leaveMsg)
 	s.groups[group].history = append(s.groups[group].history, leaveMsg)
 
-	appendToLog(group, leaveMsg.content)
+
+	appendToLog(leaveMsg)
 }
 
 // /clear
-func (s *server) clear(client *client) {
+func (c *client) clearScreenCommand() {
 	// Sends ANSI escape sequence to clear terminal screen (compatible with most terminals)
-	client.conn.Write([]byte(clearScreen))
+	c.conn.Write([]byte(clearScreen))
 }
 
 // /who
-func (s *server) who(client *client) {
+func (s *server) whoCommand(client *client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -128,7 +145,7 @@ func (s *server) who(client *client) {
 }
 
 // /groups
-func (s *server) groupList(client *client) {
+func (s *server) groupListCommand(client *client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -141,40 +158,32 @@ func (s *server) groupList(client *client) {
 }
 
 // /whereami
-func (s *server) whereAmI(client *client) {
-	client.conn.Write([]byte("You are currently in group: " + client.group + "\n"))
+func (c *client) whereAmICommand() {
+	c.conn.Write([]byte("You are currently in group: " + c.group + "\n"))
 }
 
 // /help
-func (s *server) help(client *client) {
-	client.conn.Write([]byte(helpMessage))
+func (c *client) helpCommand() {
+	c.conn.Write([]byte(helpMessage))
 }
 
 // Regular message
-func (s *server) message(client *client, msg string) {
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	fullMsg := fmt.Sprintf("[%s][%s]: %s\n", timestamp, client.name, msg)
-
+func (s *server) messageCommand(client *client, msg string) {
 	s.mu.Lock()
 	group := client.group
 	if s.groups[group] == nil {
 		s.mu.Unlock()
-		return // safety fallback
+		return
 	}
-
-	bm := broadcastMessage{
+	bm := userMessage{
 		group:       group,
-		content:     fullMsg,
-		messageType: broadcastUser,
-		SenderColor: client.color,
+		content:     msg,
+		timestamp:   getTimestamp(),
+		clientName:  client.name,
+		clientColor: client.color,
 	}
-
 	s.groups[group].history = append(s.groups[group].history, bm)
-
-	appendToLog(group, fullMsg)
-
+	appendToLog(bm)
 	s.mu.Unlock()
-
-	senderColor := client.color
-	s.broadcastToGroup(newUserMessage(group, fullMsg, senderColor))
+	s.broadcastMessage(bm)
 }

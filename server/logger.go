@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-func appendToLog(group, msg string) {
+func appendToLog(msg message) {
 	date := time.Now().Format("2006-01-02") // e.g., 2025-07-28
-	dir := fmt.Sprintf("chatlog/%s", group)
+	dir := fmt.Sprintf("chatlog/%s", msg.getGroup())
 	filename := fmt.Sprintf("%s/%s.log", dir, date)
 
 	// Create directory if not exists
@@ -26,5 +26,5 @@ func appendToLog(group, msg string) {
 	}
 	defer f.Close()
 
-	_, _ = f.WriteString(msg)
+	_, _ = f.WriteString(msg.getPlain())
 }

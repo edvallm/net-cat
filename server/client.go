@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"strings"
-	"time"
 )
 
 func (s *server) handleClient(conn net.Conn) {
@@ -15,14 +14,14 @@ func (s *server) handleClient(conn net.Conn) {
 
 	client, err := s.setUpNewClient(reader, conn)
 	if err != nil {
-		s.Quit(client, "error setting up client")
+		s.quitCommand(client, "error setting up client")
 		return
 	}
 
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			s.Quit(client, "client disconnected")
+			s.quitCommand(client, "client disconnected")
 			return
 		}
 
@@ -52,25 +51,24 @@ func (s *server) isNameTaken(name string) bool {
 }
 
 // Send chat history for the group, preserving each user's color on the prefix
-func (s *server) sendHistory(client *client, groupName string) {
+func (s *server) sendHistory(client *client) {
 	s.mu.Lock()
-	group, ok := s.groups[groupName]
+	group, ok := s.groups[client.group]
 	if !ok {
 		s.mu.Unlock()
 		return
 	}
 	// Create a new slice with the same length as the history
-	historyCopy := make([]broadcastMessage, len(group.history))
+	historyCopy := make([]message, len(group.history))
 	copy(historyCopy, group.history) // copy the elements
 	s.mu.Unlock()
-
 	for _, msg := range historyCopy {
 		// Pre-format the broadcast message
 		var output string
 		if s.conf.color {
-			output = colorizeMessage(msg)
+			output = msg.getColored()
 		} else {
-			output = msg.content
+			output = msg.getPlain()
 		}
 		client.conn.Write([]byte(output))
 	}
@@ -82,32 +80,26 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	switch {
 	case strings.HasPrefix(msg, "/name "):
 		newNickname := strings.TrimPrefix(msg, "/name ")
-		s.changeName(client, newNickname)
+		s.changeNameCommand(client, newNickname)
 
 	case strings.HasPrefix(msg, "/join "):
 		groupToJoin := strings.TrimPrefix(msg, "/join ")
-		s.joinGroup(client, groupToJoin)
+		s.joinGroupCommand(client, groupToJoin)
 
 	case msg == "/groups":
-		s.groupList(client)
-
+		s.groupListCommand(client)
 	case msg == "/whereami":
-		s.whereAmI(client)
-
+		client.whereAmICommand()
 	case msg == "/who":
-		s.who(client)
-
+		s.whoCommand(client)
 	case msg == "/help":
-		s.help(client)
-
+		client.helpCommand()
 	case msg == "/clear":
-		s.clear(client)
-
+		client.clearScreenCommand()
 	case msg == "/quit":
-		s.Quit(client, "client issued /quit command")
-
+		s.quitCommand(client, "client issued /quit command")
 	default:
-		s.message(client, msg)
+		s.messageCommand(client, msg)
 	}
 }
 
@@ -140,7 +132,7 @@ func (s *server) instatiateGroup(groupName string) {
 		s.groups[groupName] = &group{
 			name:    groupName,
 			clients: make(map[net.Conn]*client),
-			history: []broadcastMessage{},
+			history: []message{},
 		}
 	}
 	s.mu.Unlock()
@@ -149,27 +141,24 @@ func (s *server) instatiateGroup(groupName string) {
 func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, error) {
 	name, err := s.setName(reader, conn)
 	if err != nil {
-		fmt.Printf("Error: %v", err.Error())
 		return nil, err
 	}
 	s.instatiateGroup(defaultGroup)
 	client := s.registerClient(name, conn)
 	// Welcome messages
-	client.conn.Write([]byte("\nYou are now in group: " + defaultGroup + "\n"))
-
-	s.sendHistory(client, defaultGroup)
+	client.whereAmICommand()
+	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
-
-	timestamp := time.Now().Format("2006-01-02 15:04:05")
-	joinMsg := newSystemMessage(defaultGroup, fmt.Sprintf("[%s] [%s] has joined the chat.\n", timestamp, client.name))
-	s.broadcastToGroup(joinMsg)
-
+	joinMsg := systemMessage{
+		group:     defaultGroup,
+		content:   fmt.Sprintf("[%s] has joined the chat.", client.name),
+		timestamp: getTimestamp(),
+	}
+	s.broadcastMessage(joinMsg)
 	s.mu.Lock()
 	s.groups[client.group].history = append(s.groups[client.group].history, joinMsg)
 	s.mu.Unlock()
-
-	appendToLog(client.group, joinMsg.content)
-
+	appendToLog(joinMsg)
 	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + ansiReset))
 	return client, nil
 }
