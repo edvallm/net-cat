@@ -83,12 +83,15 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	s.groups[newGroup].history = append(s.groups[newGroup].history, joinMsg)
 	s.mu.Unlock()
 
-	appendToLog(oldGroup, leaveMsg.content)
-	appendToLog(newGroup, joinMsg.content)
+	appendToLog(leaveMsg)
+	appendToLog(joinMsg)
 }
 
 // /quit
 func (s *server) quitCommand(client *client, reason string) {
+	if client == nil {
+		return
+	}
 	group := client.group // capture group before removal
 
 	client.conn.Write([]byte("Disconnected from server. Goodbye!\n"))
