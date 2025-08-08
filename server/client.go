@@ -141,13 +141,12 @@ func (s *server) instatiateGroup(groupName string) {
 func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, error) {
 	name, err := s.setName(reader, conn)
 	if err != nil {
-		fmt.Printf("Error: %v", err.Error())
 		return nil, err
 	}
 	s.instatiateGroup(defaultGroup)
 	client := s.registerClient(name, conn)
 	// Welcome messages
-	client.conn.Write([]byte("\nYou are now in group: " + client.group + "\n"))
+	client.whereAmICommand()
 	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 	joinMsg := systemMessage{
