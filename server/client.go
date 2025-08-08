@@ -89,13 +89,13 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	case msg == "/groups":
 		s.groupListCommand(client)
 	case msg == "/whereami":
-		s.whereAmICommand(client)
+		client.whereAmICommand()
 	case msg == "/who":
 		s.whoCommand(client)
 	case msg == "/help":
-		s.helpCommand(client)
+		client.helpCommand()
 	case msg == "/clear":
-		s.clearScreenCommand(client)
+		client.clearScreenCommand()
 	case msg == "/quit":
 		s.quitCommand(client, "client issued /quit command")
 	default:

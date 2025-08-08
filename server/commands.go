@@ -125,9 +125,9 @@ func (s *server) quitCommand(client *client, reason string) {
 }
 
 // /clear
-func (s *server) clearScreenCommand(client *client) {
+func (c *client) clearScreenCommand() {
 	// Sends ANSI escape sequence to clear terminal screen (compatible with most terminals)
-	client.conn.Write([]byte(clearScreen))
+	c.conn.Write([]byte(clearScreen))
 }
 
 // /who
@@ -158,13 +158,13 @@ func (s *server) groupListCommand(client *client) {
 }
 
 // /whereami
-func (s *server) whereAmICommand(client *client) {
-	client.conn.Write([]byte("You are currently in group: " + client.group + "\n"))
+func (c *client) whereAmICommand() {
+	c.conn.Write([]byte("You are currently in group: " + c.group + "\n"))
 }
 
 // /help
-func (s *server) helpCommand(client *client) {
-	client.conn.Write([]byte(helpMessage))
+func (c *client) helpCommand() {
+	c.conn.Write([]byte(helpMessage))
 }
 
 // Regular message
