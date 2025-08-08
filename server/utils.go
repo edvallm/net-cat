@@ -85,17 +85,3 @@ func isPortValid(port string) bool {
 	}
 	return num > 0
 }
-
-// ------------------ Broadcast Message Constructors ------------------
-
-func newSystemMessage(group, content string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "system"}
-}
-
-func newUserMessage(group, content, senderColor string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "user", SenderColor: senderColor}
-}
-
-func newNameChangeMessage(group, content string) broadcastMessage {
-	return broadcastMessage{group: group, content: content, messageType: "namechange"}
-}

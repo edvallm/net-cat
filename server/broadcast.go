@@ -1,32 +1,88 @@
 package server
 
 import (
-	"strings"
+	"fmt"
 )
 
-// Constants for message types
-const (
-	broadcastSystem     = "system"
-	broadcastUser       = "user"
-	broadcastNameChange = "namechange"
-)
+type systemMessage struct {
+	group     string
+	content   string
+	timestamp string
+}
 
-// BroadcastToGroup sends a message to all clients in a group with optional coloring.
-func (s *server) broadcastToGroup(msg broadcastMessage) {
+type userMessage struct {
+	group       string
+	content     string
+	timestamp   string
+	clientName  string
+	clientColor string
+}
+
+type nameChangeMessage struct {
+	group     string
+	timestamp string
+	oldName   string
+	newName   string
+}
+
+type message interface {
+	getGroup() string
+	getPlain() string
+	getColored() string
+}
+
+// message interface implementation for nameChangeMessage
+func (m nameChangeMessage) getGroup() string {
+	return m.group
+}
+
+func (m nameChangeMessage) getPlain() string {
+	return fmt.Sprintf("[%s] %s changed their name to %s\n", m.timestamp, m.oldName, m.newName)
+}
+
+func (m nameChangeMessage) getColored() string {
+	return colorMagenta + m.getPlain() + ansiReset
+}
+
+// message interface implementation for systemMessage
+func (m systemMessage) getGroup() string {
+	return m.group
+}
+
+func (m systemMessage) getPlain() string {
+	return "[" + m.timestamp + "] " + m.content + "\n"
+}
+
+func (m systemMessage) getColored() string {
+	return colorCyan + m.getPlain() + ansiReset
+}
+
+// message interface implementation for userMessage
+func (m userMessage) getGroup() string {
+	return m.group
+}
+
+func (m userMessage) getPlain() string {
+	return "[" + m.timestamp + "][" + m.clientName + "]: " + m.content + "\n"
+}
+
+func (m userMessage) getColored() string {
+	return "[" + m.timestamp + "][" + m.clientColor + m.clientName + ansiReset + "]: " + m.content + "\n"
+}
+
+func (s *server) broadcastMessage(msg message) {
 	s.mu.Lock()
-	group := s.groups[msg.group]
+	group := s.groups[msg.getGroup()]
 	s.mu.Unlock()
-
 	if group == nil {
 		return
 	}
-
 	// Pre-format the broadcast message
 	var output string
 	if s.conf.color {
-		output = colorizeMessage(msg)
+		output = msg.getColored()
 	} else {
-		output = msg.content
+		output = msg.getPlain()
 	}
 	for _, client := range group.clients {
 		// Send synchronously to each client, removing any that error
@@ -34,26 +90,4 @@ func (s *server) broadcastToGroup(msg broadcastMessage) {
 			s.removeClient(client, err)
 		}
 	}
-}
-
-// formatBroadcastContent returns the final string with or without color depending on type and flags.
-func colorizeMessage(msg broadcastMessage) string {
-	switch msg.messageType {
-	case broadcastSystem:
-		return colorCyan + msg.content + ansiReset
-	case broadcastNameChange:
-		return colorMagenta + msg.content + ansiReset
-	case broadcastUser:
-		color := msg.SenderColor
-		if color == "" {
-			return msg.content
-		}
-		if idx := strings.Index(msg.content, "]: "); idx >= 0 {
-			idx += 2
-			prefix := msg.content[:idx]
-			rest := msg.content[idx:]
-			return color + prefix + ansiReset + rest
-		}
-	}
-	return msg.content
 }
