@@ -26,7 +26,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 
 	// Format and broadcast rename message
 	renameMsg := nameChangeMessage{
-		group:     client.group.name,
+		group:     client.group,
 		timestamp: getTimestamp(),
 		oldName:   oldName,
 		newName:   client.name,
@@ -113,7 +113,7 @@ func (s *server) quitCommand(client *client, reason string) {
 	s.removeClient(client, errors.New(reason))
 
 	leaveMsg := systemMessage{
-		group:     group.name,
+		group:     group,
 		content:   fmt.Sprintf("%s has left the chat.", client.name),
 		timestamp: getTimestamp(),
 	}
@@ -176,7 +176,7 @@ func (s *server) messageCommand(client *client, msg string) {
 		return
 	}
 	bm := userMessage{
-		group:       group.name,
+		group:       group,
 		content:     msg,
 		timestamp:   getTimestamp(),
 		clientName:  client.name,
