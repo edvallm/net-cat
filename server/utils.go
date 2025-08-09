@@ -57,14 +57,19 @@ func (s *server) registerClient(name string, conn net.Conn) *client {
 }
 
 func (s *server) nextANSIColor() string {
-	s.mu.Lock()
-	n := s.colorSeq
-	s.colorSeq++
-	s.mu.Unlock()
+	n := s.getColorSeqAndIncrement()
 
 	idx := (n * 67) % len(usableANSIColors)
 	code := usableANSIColors[idx]
 	return fmt.Sprintf("\033[38;5;%dm", code)
+}
+
+func (s *server) getColorSeqAndIncrement() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := s.colorSeq
+	s.colorSeq++
+	return n
 }
 
 func (s *server) removeClient(client *client, reason error) {
