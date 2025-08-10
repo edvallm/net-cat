@@ -2,10 +2,24 @@ package server
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
 )
+
+func (s *server) validateName(name string) error {
+	if name == "" {
+		return errors.New("Empty names are not allowed.")
+	}
+	if len(name) > maxNameLength {
+		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
+	}
+	if s.isNameTaken(name) {
+		return errors.New("This name is already taken.")
+	}
+	return nil
+}
 
 func (s *server) handleClient(conn net.Conn) {
 	defer conn.Close()
@@ -113,12 +127,9 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 			return "", err
 		}
 		name = strings.TrimSpace(input)
-		if name == "" {
-			conn.Write([]byte("Empty names are not allowed. Please choose a name: "))
-			continue
-		}
-		if s.isNameTaken(name) {
-			conn.Write([]byte("This name is already taken. Please choose another one: "))
+		err = s.validateName(name)
+		if err != nil {
+			conn.Write([]byte(err.Error() + " Please choose a name: "))
 			continue
 		}
 		break

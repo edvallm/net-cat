@@ -9,13 +9,9 @@ import (
 // /name
 func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
-	if name == "" {
-		client.conn.Write([]byte("Name cannot be empty.\n"))
-		return
-	}
-
-	if s.isNameTaken(name) {
-		client.conn.Write([]byte("Name is already taken.\n"))
+	err := s.validateName(name)
+	if err != nil {
+		client.conn.Write([]byte(err.Error() + "\n"))
 		return
 	}
 
@@ -119,7 +115,6 @@ func (s *server) quitCommand(client *client, reason string) {
 	}
 	s.broadcastMessage(leaveMsg)
 	s.groups[group].history = append(s.groups[group].history, leaveMsg)
-
 
 	appendToLog(leaveMsg)
 }
