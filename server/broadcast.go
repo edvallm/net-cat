@@ -54,7 +54,7 @@ func (m systemMessage) getPlain() string {
 }
 
 func (m systemMessage) getColored() string {
-	return colorCyan + m.getPlain() + ansiReset
+	return ColorLightOrange + m.getPlain() + ansiReset
 }
 
 // message interface implementation for userMessage

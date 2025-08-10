@@ -6,20 +6,6 @@ import (
 	"time"
 )
 
-// userColors is the ANSI palette for client username coloring.
-var userColors = []string{
-	colorRed,
-	colorGreen,
-	colorYellow,
-	colorBlue,
-	colorMagenta,
-	colorCyan,
-	colorBrightRed,
-	colorBrightGreen,
-	colorBrightGreen,
-	colorBrightBlue,
-}
-
 func printInfo(msg string) {
 	fmt.Printf("[%s] %s\n", getTimestamp(), msg)
 }
@@ -36,9 +22,8 @@ func printUsage() {
 // ------------------ Client Utility Helpers ------------------
 
 func (s *server) registerClient(name string, conn net.Conn) *client {
+	clientColor := s.nextANSIColor()
 	s.mu.Lock()
-	// Assign color deterministically
-	clientColor := userColors[len(s.groups[defaultGroup].clients)%len(userColors)]
 
 	client := &client{
 		conn:  conn,

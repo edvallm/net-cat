@@ -97,10 +97,11 @@ func initializeServer(config serverConfiguration) (*server, error) {
 	}
 
 	return &server{
-		groups: make(map[string]*group),
-		mu:     sync.Mutex{},
-		conf:   config,
-		quitch: make(chan struct{}),
+		groups:   make(map[string]*group),
+		mu:       sync.Mutex{},
+		conf:     config,
+		quitch:   make(chan struct{}),
+		colorSeq: 0,
 	}, nil
 }
 
