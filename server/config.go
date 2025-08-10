@@ -6,6 +6,8 @@ const (
 
 	defaultGroup = "general"
 
+	maxNameLength    = 14
+
 	// ANSI codes
 	ansiBold         = "\033[1m"
 	ansiReset        = "\033[0m"
