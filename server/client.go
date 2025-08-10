@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"regexp"
 	"strings"
 )
 
@@ -15,9 +14,6 @@ func (s *server) validateName(name string) error {
 	}
 	if len(name) > maxNameLength {
 		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
-	}
-	if m, err := regexp.MatchString(`^[\pP\pS\pM\pL\pN]{1,14}$`, name); err != nil || !m {
-		return errors.New("Names can contain letters, numbers, symbols and punctuation.")
 	}
 	if s.isNameTaken(name) {
 		return errors.New("This name is already taken.")
