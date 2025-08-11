@@ -39,6 +39,10 @@ func (s *server) changeNameCommand(client *client, name string) {
 // /join
 func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
+	if len([]rune(newGroup)) > maxGroupLength {
+		client.conn.Write([]byte(fmt.Sprintf("Group name cannot be more than %d characters.\n", maxGroupLength)))
+		return
+	}
 	if newGroup == "" {
 		client.conn.Write([]byte("Group name cannot be empty.\n"))
 		return

@@ -7,6 +7,7 @@ const (
 	defaultGroup = "general"
 
 	maxNameLength    = 14
+	maxGroupLength   = 25
 
 	// ANSI codes
 	ansiBold         = "\033[1m"
