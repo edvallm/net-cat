@@ -8,6 +8,7 @@ const (
 
 	maxNameLength    = 14
 	maxGroupLength   = 25
+	maxMessageLength = 1024
 
 	// ANSI codes
 	ansiBold         = "\033[1m"
