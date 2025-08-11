@@ -1,5 +1,7 @@
 package server
 
+import "time"
+
 const (
 	DefaultPort       = "8989"
 	defaultMaxClients = 10
@@ -9,6 +11,8 @@ const (
 	maxNameLength    = 14
 	maxGroupLength   = 25
 	maxMessageLength = 1024
+	messageInterval  = 50 * time.Millisecond
+	floodThreshold   = 5
 
 	// ANSI codes
 	ansiBold         = "\033[1m"
