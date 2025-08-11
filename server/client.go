@@ -40,6 +40,11 @@ func (s *server) handleClient(conn net.Conn) {
 		}
 
 		msg = strings.TrimSpace(msg)
+		err = validateInput(msg)
+		if err != nil {
+			conn.Write([]byte(err.Error() + "\n"))
+			continue
+		}
 		if msg == "" {
 			continue
 		}
@@ -127,6 +132,11 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 			return "", err
 		}
 		name = strings.TrimSpace(input)
+		err = validateInput(name)
+		if err != nil {
+			conn.Write([]byte(err.Error() + " Please choose a name: "))
+			continue
+		}
 		err = s.validateName(name)
 		if err != nil {
 			conn.Write([]byte(err.Error() + " Please choose a name: "))
