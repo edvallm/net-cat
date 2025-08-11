@@ -72,11 +72,12 @@ func isPortValid(port string) bool {
 	return num > 0
 }
 
-// Validate input against non printable ASCII characters
+// Validate input against non printable ASCII characters and enforces maxMessageLength
 func validateInput(s string) error {
 	rs := []rune(s)
 	if len(rs) > maxMessageLength {
-		return errors.New(fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength))
+		err := fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength)
+		return errors.New(err)
 	}
 	for _, r := range rs {
 		if r < rune(32) || r == rune(127) {
