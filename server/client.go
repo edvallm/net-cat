@@ -12,7 +12,7 @@ func (s *server) validateName(name string) error {
 	if name == "" {
 		return errors.New("Empty names are not allowed.")
 	}
-	if len(name) > maxNameLength {
+	if len([]rune(name)) > maxNameLength {
 		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
 	}
 	if s.isNameTaken(name) {
