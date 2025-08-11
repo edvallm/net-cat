@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"time"
@@ -69,4 +70,19 @@ func isPortValid(port string) bool {
 		return false
 	}
 	return num > 0
+}
+
+// Validate input against non printable ASCII characters and enforces maxMessageLength
+func validateInput(s string) error {
+	rs := []rune(s)
+	if len(rs) > maxMessageLength {
+		err := fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength)
+		return errors.New(err)
+	}
+	for _, r := range rs {
+		if r < rune(32) || r == rune(127) {
+			return errors.New("Non allowed characters detected. Message rejected.")
+		}
+	}
+	return nil
 }
