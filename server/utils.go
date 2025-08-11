@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"time"
@@ -69,4 +70,15 @@ func isPortValid(port string) bool {
 		return false
 	}
 	return num > 0
+}
+
+// Validate input against non printable ASCII characters
+func validateInput(s string) error {
+	rs := []rune(s)
+	for _, r := range rs {
+		if r < rune(32) { // || r > rune(127) {
+			return errors.New("Non allowed characters detected. Message rejected.")
+		}
+	}
+	return nil
 }
