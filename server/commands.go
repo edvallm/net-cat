@@ -27,13 +27,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 		oldName:   oldName,
 		newName:   client.name,
 	}
-	s.broadcastMessage(renameMsg)
-
-	s.mu.Lock()
-	s.groups[client.group].history = append(s.groups[client.group].history, renameMsg)
-	s.mu.Unlock()
-
-	appendToLog(renameMsg)
+	s.sendAndSave(renameMsg)
 }
 
 // /join
@@ -84,20 +78,12 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 		content:   fmt.Sprintf("[%s] has joined the group [%s].", client.name, newGroup),
 		timestamp: getTimestamp(),
 	}
-	s.broadcastMessage(leaveMsg)
-	s.broadcastMessage(joinMsg)
 
 	// Terminal log
 	printInfo(fmt.Sprintf("%s moved to group [%s]", client.name, newGroup))
 
-	// Append messages to history
-	s.mu.Lock()
-	s.groups[oldGroup].history = append(s.groups[oldGroup].history, leaveMsg)
-	s.groups[newGroup].history = append(s.groups[newGroup].history, joinMsg)
-	s.mu.Unlock()
-
-	appendToLog(leaveMsg)
-	appendToLog(joinMsg)
+	s.sendAndSave(leaveMsg)
+	s.sendAndSave(joinMsg)
 }
 
 // /quit
@@ -117,10 +103,7 @@ func (s *server) quitCommand(client *client, reason string) {
 		content:   fmt.Sprintf("%s has left the chat.", client.name),
 		timestamp: getTimestamp(),
 	}
-	s.broadcastMessage(leaveMsg)
-	s.groups[group].history = append(s.groups[group].history, leaveMsg)
-
-	appendToLog(leaveMsg)
+	s.sendAndSave(leaveMsg)
 }
 
 // /clear
@@ -174,6 +157,7 @@ func (s *server) messageCommand(client *client, msg string) {
 		s.mu.Unlock()
 		return
 	}
+	s.mu.Unlock()
 	bm := userMessage{
 		group:       group,
 		content:     msg,
@@ -181,8 +165,5 @@ func (s *server) messageCommand(client *client, msg string) {
 		clientName:  client.name,
 		clientColor: client.color,
 	}
-	s.groups[group].history = append(s.groups[group].history, bm)
-	appendToLog(bm)
-	s.mu.Unlock()
-	s.broadcastMessage(bm)
+	s.sendAndSave(bm)
 }

@@ -28,3 +28,9 @@ func appendToLog(msg message) {
 
 	_, _ = f.WriteString(msg.getPlain())
 }
+
+func (s *server) appendHistory(msg message) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.groups[msg.getGroup()].history = append(s.groups[msg.getGroup()].history, msg)
+}

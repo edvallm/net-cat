@@ -60,6 +60,12 @@ func (s *server) totalClients() int {
 	return count
 }
 
+func (s *server) sendAndSave(msg message) {
+	s.broadcastMessage(msg)
+	s.appendHistory(msg)
+	appendToLog(msg)
+}
+
 // ------------------ Argument / Input Validation ------------------
 
 // IsPortValid checks if the port is a valid number between 1-65535.

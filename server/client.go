@@ -190,11 +190,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, e
 		content:   fmt.Sprintf("[%s] has joined the chat.", client.name),
 		timestamp: getTimestamp(),
 	}
-	s.broadcastMessage(joinMsg)
-	s.mu.Lock()
-	s.groups[client.group].history = append(s.groups[client.group].history, joinMsg)
-	s.mu.Unlock()
-	appendToLog(joinMsg)
+	s.sendAndSave(joinMsg)
 	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + ansiReset))
 	return client, nil
 }
