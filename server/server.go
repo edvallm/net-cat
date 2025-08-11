@@ -129,14 +129,11 @@ func (s *server) listenAndAccept() error {
 			}
 		}
 
-		s.mu.Lock()
 		if s.totalClients() >= s.conf.maxClients {
-			s.mu.Unlock()
 			conn.Write([]byte("Server is full. Try again later.\n"))
 			conn.Close()
 			continue
 		}
-		s.mu.Unlock()
 
 		go s.handleClient(conn)
 	}

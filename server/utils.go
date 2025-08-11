@@ -53,6 +53,8 @@ func (s *server) removeClient(client *client, reason error) {
 }
 
 func (s *server) totalClients() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	count := 0
 	for _, group := range s.groups {
 		count += len(group.clients)
