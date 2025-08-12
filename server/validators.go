@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"errors"
 )
 
 // IsPortValid checks if the port is a valid number between 1-65535.
@@ -16,38 +15,59 @@ func isPortValid(port string) bool {
 }
 
 // Validate input against non printable ASCII characters and enforces maxMessageLength
-func validateInput(s string) error {
+func validateInput(s string) userError {
 	rs := []rune(s)
 	if len(rs) > maxMessageLength {
-		return fmt.Errorf("Message can't exceed %d characters.", maxMessageLength)
+		return userError{
+			content: fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength),
+			isError: true,
+		}
 	}
 	for _, r := range rs {
 		if r < rune(32) || r == rune(127) {
-			return errors.New("Non allowed characters detected. Message rejected.")
+			return userError{
+				content: "Non allowed characters detected. Message rejected.",
+				isError: true,
+			}
 		}
 	}
-	return nil
+	return userError{ isError: false }
 }
 
-func (s *server) validateName(name string) error {
+func (s *server) validateName(name string) userError {
 	if name == "" {
-		return errors.New("Empty names are not allowed.")
+		return userError{
+			content: "Empty names are not allowed.",
+			isError: true,
+		}
 	}
 	if len([]rune(name)) > maxNameLength {
-		return fmt.Errorf("Names can have up to %d characters.", maxNameLength)
+		return userError{
+			content: fmt.Sprintf("Names can have up to %d characters.", maxNameLength),
+			isError: true,
+		}
 	}
 	if s.isNameTaken(name) {
-		return errors.New("This name is already taken.")
+		return userError{
+			content: "This name is already taken.",
+			isError: true,
+		}
 	}
-	return nil
+	return userError{ isError: false }
 }
 
-func validateGroupName(name string) error {
+func validateGroupName(name string) userError {
 	if len([]rune(name)) > maxGroupLength {
-		return fmt.Errorf("Group name can be up to %d characters.\n", maxGroupLength)
+		return userError{
+			content: fmt.Sprintf("Group name can be up to %d characters.\n", maxGroupLength),
+			isError: true,
+		}
 	}
 	if name == "" {
-		return errors.New("Group name cannot be empty.\n")
+		return userError{
+			content: "Group name cannot be empty.\n",
+			isError: true,
+		}
 	}
-	return nil
+	return userError{ isError: false }
 }

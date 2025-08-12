@@ -6,6 +6,12 @@ import (
 	"time"
 )
 
+type userError struct {
+	content string
+	isError bool
+}
+
+
 func printInfo(msg string) {
 	fmt.Printf("[%s] %s\n", getTimestamp(), msg)
 }

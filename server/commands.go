@@ -9,9 +9,9 @@ import (
 // /name
 func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
-	err := s.validateName(name)
-	if err != nil {
-		client.conn.Write([]byte(err.Error() + "\n"))
+	uErr := s.validateName(name)
+	if uErr.isError {
+		client.conn.Write([]byte(uErr.content + "\n"))
 		return
 	}
 
@@ -33,9 +33,9 @@ func (s *server) changeNameCommand(client *client, name string) {
 // /join
 func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
-	err := validateGroupName(newGroup)
-	if err != nil {
-		client.conn.Write([]byte(err.Error()))
+	uErr := validateGroupName(newGroup)
+	if uErr.isError {
+		client.conn.Write([]byte(uErr.content))
 		return
 	}
 
