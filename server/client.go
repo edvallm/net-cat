@@ -95,14 +95,7 @@ func (s *server) sendHistory(client *client) {
 	copy(historyCopy, group.history) // copy the elements
 	s.mu.Unlock()
 	for _, msg := range historyCopy {
-		// Pre-format the broadcast message
-		var output string
-		if s.conf.color {
-			output = msg.getColored()
-		} else {
-			output = msg.getPlain()
-		}
-		client.conn.Write([]byte(output))
+		client.conn.Write([]byte(s.formatOutputMsg(msg)))
 	}
 }
 

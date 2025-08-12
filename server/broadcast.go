@@ -75,16 +75,9 @@ func (s *server) broadcastMessage(msg message) {
 	if group.isEmpty() {
 		return
 	}
-	// Pre-format the broadcast message
-	var output string
-	if s.conf.color {
-		output = msg.getColored()
-	} else {
-		output = msg.getPlain()
-	}
 	for _, client := range group.clients {
 		// Send synchronously to each client, removing any that error
-		if _, err := client.conn.Write([]byte(output)); err != nil {
+		if _, err := client.conn.Write([]byte(s.formatOutputMsg(msg))); err != nil {
 			s.removeClient(client, err)
 		}
 	}

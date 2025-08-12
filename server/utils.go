@@ -98,6 +98,14 @@ func (c *client) getGroup() string {
 	return c.group
 }
 
+func (s *server) formatOutputMsg(msg message) string {
+	if s.conf.color {
+		return msg.getColored()
+	}
+	return msg.getPlain()
+}
+
+
 // ------------------ Argument / Input Validation ------------------
 
 // IsPortValid checks if the port is a valid number between 1-65535.
