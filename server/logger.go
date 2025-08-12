@@ -8,7 +8,7 @@ import (
 
 func appendToLog(msg message) {
 	date := time.Now().Format("2006-01-02") // e.g., 2025-07-28
-	dir := fmt.Sprintf("chatlog/%s", msg.getGroup())
+	dir := fmt.Sprintf("chatlog/%s", msg.getGroupName())
 	filename := fmt.Sprintf("%s/%s.log", dir, date)
 
 	// Create directory if not exists
@@ -32,5 +32,5 @@ func appendToLog(msg message) {
 func (s *server) appendHistory(msg message) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.groups[msg.getGroup()].history = append(s.groups[msg.getGroup()].history, msg)
+	s.groups[msg.getGroupName()].history = append(s.groups[msg.getGroupName()].history, msg)
 }

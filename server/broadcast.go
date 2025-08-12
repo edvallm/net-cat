@@ -26,13 +26,13 @@ type nameChangeMessage struct {
 }
 
 type message interface {
-	getGroup() string
+	getGroupName() string
 	getPlain() string
 	getColored() string
 }
 
 // message interface implementation for nameChangeMessage
-func (m nameChangeMessage) getGroup() string {
+func (m nameChangeMessage) getGroupName() string {
 	return m.group
 }
 
@@ -45,7 +45,7 @@ func (m nameChangeMessage) getColored() string {
 }
 
 // message interface implementation for systemMessage
-func (m systemMessage) getGroup() string {
+func (m systemMessage) getGroupName() string {
 	return m.group
 }
 
@@ -58,7 +58,7 @@ func (m systemMessage) getColored() string {
 }
 
 // message interface implementation for userMessage
-func (m userMessage) getGroup() string {
+func (m userMessage) getGroupName() string {
 	return m.group
 }
 
@@ -78,7 +78,7 @@ func (s *server) formatOutputMsg(msg message) string {
 }
 
 func (s *server) broadcastMessage(msg message) {
-	group := s.getGroup(msg.getGroup())
+	group := s.getGroup(msg.getGroupName())
 	if group.isEmpty() {
 		return
 	}
