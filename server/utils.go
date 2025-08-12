@@ -156,3 +156,13 @@ func (s *server) validateName(name string) error {
 	}
 	return nil
 }
+
+func validateGroupName(name string) error {
+	if len([]rune(name)) > maxGroupLength {
+		return fmt.Errorf("Group name can be up to %d characters.\n", maxGroupLength)
+	}
+	if name == "" {
+		return errors.New("Group name cannot be empty.\n")
+	}
+	return nil
+}
