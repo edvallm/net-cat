@@ -2,6 +2,18 @@ package server
 
 import "net"
 
+func (s *server) instatiateGroup(groupName string) {
+	s.mu.Lock()
+	if s.groups[groupName] == nil {
+		s.groups[groupName] = &group{
+			name:    groupName,
+			clients: make(map[net.Conn]*client),
+			history: []message{},
+		}
+	}
+	s.mu.Unlock()
+}
+
 func (g *group) isEmpty() bool {
 	emptyGroup := group{}
 	if g == &emptyGroup {

@@ -135,18 +135,6 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	return name, nil
 }
 
-func (s *server) instatiateGroup(groupName string) {
-	s.mu.Lock()
-	if s.groups[groupName] == nil {
-		s.groups[groupName] = &group{
-			name:    groupName,
-			clients: make(map[net.Conn]*client),
-			history: []message{},
-		}
-	}
-	s.mu.Unlock()
-}
-
 func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, error) {
 	name, err := s.setName(reader, conn)
 	if err != nil {
