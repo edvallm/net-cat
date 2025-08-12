@@ -98,6 +98,16 @@ func (c *client) getGroup() string {
 	return c.group
 }
 
+func (s *server) getHistory(client *client) []message {
+	group := s.getGroup(client.group)
+	if group.isEmpty() {
+		return nil
+	}
+	history := make([]message, len(group.history))
+	copy(history, group.history) // copy the elements
+	return history
+}
+
 func (s *server) formatOutputMsg(msg message) string {
 	if s.conf.color {
 		return msg.getColored()

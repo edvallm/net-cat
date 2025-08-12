@@ -84,17 +84,11 @@ func (s *server) isNameTaken(name string) bool {
 
 // Send chat history for the group, preserving each user's color on the prefix
 func (s *server) sendHistory(client *client) {
-	s.mu.Lock()
-	group, ok := s.groups[client.group]
-	if !ok {
-		s.mu.Unlock()
+	history := s.getHistory(client)
+	if history == nil {
 		return
 	}
-	// Create a new slice with the same length as the history
-	historyCopy := make([]message, len(group.history))
-	copy(historyCopy, group.history) // copy the elements
-	s.mu.Unlock()
-	for _, msg := range historyCopy {
+	for _, msg := range history {
 		client.conn.Write([]byte(s.formatOutputMsg(msg)))
 	}
 }
