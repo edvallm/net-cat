@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 )
 
 func (s *server) validateName(name string) error {
@@ -32,6 +33,9 @@ func (s *server) handleClient(conn net.Conn) {
 		return
 	}
 
+	var lastMsgTimestamp time.Time
+	lastMsgTimestamp = time.Now()
+	var caughtFlooding uint
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
@@ -39,6 +43,15 @@ func (s *server) handleClient(conn net.Conn) {
 			return
 		}
 
+		if time.Since(lastMsgTimestamp) < messageInterval {
+			conn.Write([]byte("Flooding is not allowed\n"))
+			if caughtFlooding > floodThreshold {
+				s.quitCommand(client, "Flooding is not allowed.")
+				return
+			}
+			caughtFlooding++
+			continue
+		}
 		msg = strings.TrimSpace(msg)
 		err = validateInput(msg)
 		if err != nil {
@@ -52,6 +65,8 @@ func (s *server) handleClient(conn net.Conn) {
 		if msg == "/quit" {
 			return
 		}
+		lastMsgTimestamp = time.Now()
+		caughtFlooding = 0
 	}
 }
 
