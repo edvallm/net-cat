@@ -59,13 +59,13 @@ func (s *server) validateName(name string) userError {
 func validateGroupName(name string) userError {
 	if len([]rune(name)) > maxGroupLength {
 		return userError{
-			content: fmt.Sprintf("Group name can be up to %d characters.\n", maxGroupLength),
+			content: fmt.Sprintf("Group name can be up to %d characters.", maxGroupLength),
 			isError: true,
 		}
 	}
 	if name == "" {
 		return userError{
-			content: "Group name cannot be empty.\n",
+			content: "Group name cannot be empty.",
 			isError: true,
 		}
 	}
