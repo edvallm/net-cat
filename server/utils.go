@@ -107,10 +107,3 @@ func (s *server) getHistory(client *client) []message {
 	copy(history, group.history) // copy the elements
 	return history
 }
-
-func (s *server) formatOutputMsg(msg message) string {
-	if s.conf.color {
-		return msg.getColored()
-	}
-	return msg.getPlain()
-}

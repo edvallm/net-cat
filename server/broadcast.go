@@ -70,6 +70,13 @@ func (m userMessage) getColored() string {
 	return "[" + m.timestamp + "][" + m.clientColor + m.clientName + ansiReset + "]: " + m.content + "\n"
 }
 
+func (s *server) formatOutputMsg(msg message) string {
+	if s.conf.color {
+		return msg.getColored()
+	}
+	return msg.getPlain()
+}
+
 func (s *server) broadcastMessage(msg message) {
 	group := s.getGroup(msg.getGroup())
 	if group.isEmpty() {
