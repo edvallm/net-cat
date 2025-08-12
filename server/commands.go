@@ -106,6 +106,9 @@ func (c *client) clearScreenCommand() {
 // /who
 func (s *server) whoCommand(client *client) {
 	group := s.getGroup(client.group)
+	if group.isEmpty() {
+		return
+	}
 	list := "Users in group [" + group.name + "]:\n"
 	for _, member := range group.clients {
 		list += "- " + member.name + "\n"
