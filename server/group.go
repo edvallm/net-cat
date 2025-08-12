@@ -16,10 +16,7 @@ func (s *server) instatiateGroup(groupName string) {
 
 func (g *group) isEmpty() bool {
 	emptyGroup := group{}
-	if g == &emptyGroup {
-		return true
-	}
-	return false
+	return g == &emptyGroup
 }
 
 func (s *server) getGroups() []group {
