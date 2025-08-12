@@ -24,39 +24,24 @@ func printUsage() {
 
 func (s *server) registerClient(name string, conn net.Conn) *client {
 	clientColor := s.nextANSIColor()
-	s.mu.Lock()
-
 	client := &client{
 		conn:  conn,
 		name:  name,
 		color: clientColor,
 		group: defaultGroup,
 	}
-
-	s.groups[defaultGroup].clients[conn] = client
-	s.mu.Unlock()
-
+	s.joinClientToGroup(client, defaultGroup)
 	return client
 }
 
 func (s *server) removeClient(client *client, reason error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	groupName := client.group
-	group, exists := s.groups[groupName]
-	if exists {
-		delete(group.clients, client.conn)
-	}
-
-	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, groupName, reason))
+	s.removeClientFromGroup(client.conn, client.group)
+	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, client.group, reason))
 }
 
 func (s *server) totalClients() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	count := 0
-	for _, group := range s.groups {
+	for _, group := range s.getGroups() {
 		count += len(group.clients)
 	}
 	return count
@@ -66,6 +51,51 @@ func (s *server) sendAndSave(msg message) {
 	s.broadcastMessage(msg)
 	s.appendHistory(msg)
 	appendToLog(msg)
+}
+
+func (g *group) isEmpty() bool {
+	emptyGroup := group{}
+	if g == &emptyGroup {
+		return true
+	}
+	return false
+}
+
+func (s *server) getGroups() []group {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	groups := make([]group, 0, len(s.groups))
+	for _, group := range s.groups {
+		groups = append(groups, *group)
+	}
+	return groups
+}
+
+func (s *server) getGroup(groupName string) group {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	selectedGroup, exists := s.groups[groupName]
+	if !exists {
+		return group{}
+	}
+	return *selectedGroup
+}
+
+func (s *server) removeClientFromGroup(conn net.Conn, groupName string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.groups[groupName].clients, conn)
+}
+
+func (s *server) joinClientToGroup(client *client, groupName string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.groups[groupName].clients[client.conn] = client
+	client.group = groupName
+}
+
+func (c *client) getGroup() string {
+	return c.group
 }
 
 // ------------------ Argument / Input Validation ------------------
