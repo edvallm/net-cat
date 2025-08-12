@@ -40,8 +40,9 @@ func (s *server) removeClient(client *client, reason error) {
 }
 
 func (s *server) totalClients() int {
+	groups := s.getGroups()
 	count := 0
-	for _, group := range s.getGroups() {
+	for _, group := range groups {
 		count += len(group.clients)
 	}
 	return count
