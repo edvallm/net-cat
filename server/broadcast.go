@@ -71,10 +71,8 @@ func (m userMessage) getColored() string {
 }
 
 func (s *server) broadcastMessage(msg message) {
-	s.mu.Lock()
-	group := s.groups[msg.getGroup()]
-	s.mu.Unlock()
-	if group == nil {
+	group := s.getGroup(msg.getGroup())
+	if group.isEmpty() {
 		return
 	}
 	// Pre-format the broadcast message

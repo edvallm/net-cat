@@ -42,27 +42,21 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 		return
 	}
 
-	s.mu.Lock()
-	oldGroup := client.group
+	oldGroup := client.getGroup()
 
 	if oldGroup == newGroup {
-		s.mu.Unlock()
 		client.conn.Write([]byte("You are already in that group.\n"))
 		return
 	}
 
 	// Remove from old group
-	delete(s.groups[oldGroup].clients, client.conn)
+	s.removeClientFromGroup(client.conn, oldGroup)
 
-	s.mu.Unlock()
 	// Create new group if it doesn't exist
 	s.instatiateGroup(newGroup)
-	s.mu.Lock()
 
 	// Add to new group
-	s.groups[newGroup].clients[client.conn] = client
-	client.group = newGroup
-	s.mu.Unlock()
+	s.joinClientToGroup(client, newGroup)
 
 	// Send group history to client
 	s.sendHistory(client)
@@ -114,26 +108,21 @@ func (c *client) clearScreenCommand() {
 
 // /who
 func (s *server) whoCommand(client *client) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	group := client.group
-	list := "Users in group [" + group + "]:\n"
-	for _, member := range s.groups[group].clients {
+	group := s.getGroup(client.group)
+	list := "Users in group [" + group.name + "]:\n"
+	for _, member := range group.clients {
 		list += "- " + member.name + "\n"
 	}
-
 	client.conn.Write([]byte(list))
 }
 
 // /groups
 func (s *server) groupListCommand(client *client) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	groups := s.getGroups()
 
 	groupList := "Available groups:\n"
-	for group := range s.groups {
-		groupList += "- " + group + "\n"
+	for _, group := range groups {
+		groupList += "- " + group.name + "\n"
 	}
 
 	client.conn.Write([]byte(groupList))
@@ -151,15 +140,9 @@ func (c *client) helpCommand() {
 
 // Regular message
 func (s *server) messageCommand(client *client, msg string) {
-	s.mu.Lock()
-	group := client.group
-	if s.groups[group] == nil {
-		s.mu.Unlock()
-		return
-	}
-	s.mu.Unlock()
+	group := s.getGroup(client.group)
 	bm := userMessage{
-		group:       group,
+		group:       group.name,
 		content:     msg,
 		timestamp:   getTimestamp(),
 		clientName:  client.name,
