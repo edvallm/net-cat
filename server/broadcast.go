@@ -75,9 +75,10 @@ func (s *server) broadcastMessage(msg message) {
 	if group.isEmpty() {
 		return
 	}
+	output := s.formatOutputMsg(msg)
 	for _, client := range group.clients {
 		// Send synchronously to each client, removing any that error
-		if _, err := client.conn.Write([]byte(s.formatOutputMsg(msg))); err != nil {
+		if _, err := client.conn.Write([]byte(output)); err != nil {
 			s.removeClient(client, err)
 		}
 	}
