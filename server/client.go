@@ -2,25 +2,11 @@ package server
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"net"
 	"strings"
 	"time"
 )
-
-func (s *server) validateName(name string) error {
-	if name == "" {
-		return errors.New("Empty names are not allowed.")
-	}
-	if len([]rune(name)) > maxNameLength {
-		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
-	}
-	if s.isNameTaken(name) {
-		return errors.New("This name is already taken.")
-	}
-	return nil
-}
 
 func (s *server) handleClient(conn net.Conn) {
 	defer conn.Close()
