@@ -31,6 +31,10 @@ func (s *server) registerClient(name string, client *client) *client {
 
 func (s *server) removeClient(client *client, reason error) {
 	s.removeClientFromGroup(client.conn, client.group)
+	err := client.conn.Close()
+	if err != nil {
+		printInfo(err.Error())
+	}
 	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, client.group, reason))
 }
 

@@ -41,7 +41,7 @@ func (s *server) handleClient(client *client) {
 		msg = strings.TrimSpace(msg)
 		uErr := validateInput(msg)
 		if uErr.isError {
-			uErr.sendErrorln(client)
+			s.sendln(client, uErr.content)
 			continue
 		}
 		if msg == "" {
@@ -95,13 +95,13 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	case msg == "/groups":
 		s.groupListCommand(client)
 	case msg == "/whereami":
-		client.whereAmICommand()
+		s.whereAmICommand(client)
 	case msg == "/who":
 		s.whoCommand(client)
 	case msg == "/help":
-		client.helpCommand()
+		s.helpCommand(client)
 	case msg == "/clear":
-		client.clearScreenCommand()
+		s.clearScreenCommand(client)
 	case msg == "/quit":
 		s.quitCommand(client, "client issued /quit command")
 	default:
@@ -121,13 +121,13 @@ func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
 		name = strings.TrimSpace(input)
 		uErr := validateInput(name)
 		if uErr.isError {
-			uErr.sendError(client)
+			s.send(client, uErr.content)
 			client.conn.Write([]byte(" Please choose a name: "))
 			continue
 		}
 		uErr = s.validateName(name)
 		if uErr.isError {
-			uErr.sendError(client)
+			s.send(client, uErr.content)
 			client.conn.Write([]byte(" Please choose a name: "))
 			continue
 		}
@@ -144,7 +144,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 	s.instatiateGroup(defaultGroup)
 	client = s.registerClient(name, client)
 	// Welcome messages
-	client.whereAmICommand()
+	s.whereAmICommand(client)
 	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 	joinMsg := systemMessage{

@@ -11,7 +11,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
 	uErr := s.validateName(name)
 	if uErr.isError {
-		uErr.sendErrorln(client)
+		s.sendln(client, uErr.content)
 		return
 	}
 
@@ -35,14 +35,14 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
 	uErr := validateGroupName(newGroup)
 	if uErr.isError {
-		uErr.sendErrorln(client)
+		s.sendln(client, uErr.content)
 		return
 	}
 
 	oldGroup := client.getGroup()
 
 	if oldGroup == newGroup {
-		client.conn.Write([]byte("You are already in that group.\n"))
+		s.sendln(client, "You are already in that group.")
 		return
 	}
 
@@ -84,7 +84,7 @@ func (s *server) quitCommand(client *client, reason string) {
 	}
 	group := client.group // capture group before removal
 
-	client.conn.Write([]byte("Disconnected from server. Goodbye!\n"))
+	s.sendln(client, "Disconnected from server. Goodbye!")
 	client.conn.Close() // close connection before removing
 
 	s.removeClient(client, errors.New(reason))
@@ -98,9 +98,9 @@ func (s *server) quitCommand(client *client, reason string) {
 }
 
 // /clear
-func (c *client) clearScreenCommand() {
+func (s *server) clearScreenCommand(c *client) {
 	// Sends ANSI escape sequence to clear terminal screen (compatible with most terminals)
-	c.conn.Write([]byte(clearScreen))
+	s.send(c, clearScreen)
 }
 
 // /who
@@ -113,7 +113,7 @@ func (s *server) whoCommand(client *client) {
 	for _, member := range group.clients {
 		list += "- " + member.name + "\n"
 	}
-	client.conn.Write([]byte(list))
+	s.send(client, list)
 }
 
 // /groups
@@ -125,17 +125,17 @@ func (s *server) groupListCommand(client *client) {
 		groupList += "- " + group.name + "\n"
 	}
 
-	client.conn.Write([]byte(groupList))
+	s.send(client, groupList)
 }
 
 // /whereami
-func (c *client) whereAmICommand() {
-	c.conn.Write([]byte("You are currently in group: " + c.group + "\n"))
+func (s *server) whereAmICommand(c *client) {
+	s.sendln(c, "You are currently in group: " + c.group)
 }
 
 // /help
-func (c *client) helpCommand() {
-	c.conn.Write([]byte(helpMessage))
+func (s *server) helpCommand(c *client) {
+	s.send(c, helpMessage)
 }
 
 // Regular message
