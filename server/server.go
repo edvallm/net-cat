@@ -128,14 +128,17 @@ func (s *server) listenAndAccept() error {
 				continue
 			}
 		}
+		client := &client{
+			conn: conn,
+		}
 
 		if s.totalClients() >= s.conf.maxClients {
-			conn.Write([]byte("Server is full. Try again later.\n"))
-			conn.Close()
+			client.conn.Write([]byte("Server is full. Try again later.\n"))
+			client.conn.Close()
 			continue
 		}
 
-		go s.handleClient(conn)
+		go s.handleClient(client)
 	}
 }
 

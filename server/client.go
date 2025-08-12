@@ -3,17 +3,16 @@ package server
 import (
 	"bufio"
 	"fmt"
-	"net"
 	"strings"
 	"time"
 )
 
-func (s *server) handleClient(conn net.Conn) {
-	defer conn.Close()
-	conn.Write([]byte(welcomeMessage))
-	reader := bufio.NewReader(conn)
+func (s *server) handleClient(client *client) {
+	defer client.conn.Close()
+	client.conn.Write([]byte(welcomeMessage))
+	reader := bufio.NewReader(client.conn)
 
-	client, err := s.setUpNewClient(reader, conn)
+	client, err := s.setUpNewClient(reader, client)
 	if err != nil {
 		s.quitCommand(client, "error setting up client")
 		return
@@ -30,7 +29,7 @@ func (s *server) handleClient(conn net.Conn) {
 		}
 
 		if time.Since(lastMsgTimestamp) < messageInterval {
-			conn.Write([]byte("Flooding is not allowed\n"))
+			client.conn.Write([]byte("Flooding is not allowed\n"))
 			if caughtFlooding > floodThreshold {
 				s.quitCommand(client, "Flooding is not allowed.")
 				return
@@ -42,7 +41,7 @@ func (s *server) handleClient(conn net.Conn) {
 		msg = strings.TrimSpace(msg)
 		uErr := validateInput(msg)
 		if uErr.isError {
-			uErr.sendErrorln(conn)
+			uErr.sendErrorln(client)
 			continue
 		}
 		if msg == "" {
@@ -110,9 +109,9 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	}
 }
 
-func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
+func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
 	var name string
-	conn.Write([]byte(initialNamePrompt))
+	client.conn.Write([]byte(initialNamePrompt))
 	for {
 		input, err := reader.ReadString('\n')
 		if err != nil {
@@ -122,14 +121,14 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 		name = strings.TrimSpace(input)
 		uErr := validateInput(name)
 		if uErr.isError {
-			uErr.sendError(conn)
-			conn.Write([]byte(" Please choose a name: "))
+			uErr.sendError(client)
+			client.conn.Write([]byte(" Please choose a name: "))
 			continue
 		}
 		uErr = s.validateName(name)
 		if uErr.isError {
-			uErr.sendError(conn)
-			conn.Write([]byte(" Please choose a name: "))
+			uErr.sendError(client)
+			client.conn.Write([]byte(" Please choose a name: "))
 			continue
 		}
 		break
@@ -137,13 +136,13 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	return name, nil
 }
 
-func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, error) {
-	name, err := s.setName(reader, conn)
+func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, error) {
+	name, err := s.setName(reader, client)
 	if err != nil {
 		return nil, err
 	}
 	s.instatiateGroup(defaultGroup)
-	client := s.registerClient(name, conn)
+	client = s.registerClient(name, client)
 	// Welcome messages
 	client.whereAmICommand()
 	s.sendHistory(client)

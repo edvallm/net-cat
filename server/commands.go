@@ -11,7 +11,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 	name = strings.TrimSpace(name)
 	uErr := s.validateName(name)
 	if uErr.isError {
-		uErr.sendErrorln(client.conn)
+		uErr.sendErrorln(client)
 		return
 	}
 
@@ -35,7 +35,7 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	newGroup := strings.TrimSpace(groupname)
 	uErr := validateGroupName(newGroup)
 	if uErr.isError {
-		uErr.sendErrorln(client.conn)
+		uErr.sendErrorln(client)
 		return
 	}
 

@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"net"
 	"time"
 )
 
@@ -21,14 +20,11 @@ func printUsage() {
 
 // ------------------ Client Utility Helpers ------------------
 
-func (s *server) registerClient(name string, conn net.Conn) *client {
+func (s *server) registerClient(name string, client *client) *client {
 	clientColor := s.nextANSIColor()
-	client := &client{
-		conn:  conn,
-		name:  name,
-		color: clientColor,
-		group: defaultGroup,
-	}
+	client.name = name
+	client.color = clientColor
+	client.group = defaultGroup
 	s.joinClientToGroup(client, defaultGroup)
 	return client
 }
