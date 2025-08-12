@@ -133,8 +133,7 @@ func isPortValid(port string) bool {
 func validateInput(s string) error {
 	rs := []rune(s)
 	if len(rs) > maxMessageLength {
-		err := fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength)
-		return errors.New(err)
+		return fmt.Errorf("Message can't exceed %d characters.", maxMessageLength)
 	}
 	for _, r := range rs {
 		if r < rune(32) || r == rune(127) {
@@ -149,7 +148,7 @@ func (s *server) validateName(name string) error {
 		return errors.New("Empty names are not allowed.")
 	}
 	if len([]rune(name)) > maxNameLength {
-		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
+		return fmt.Errorf("Names can have up to %d characters.", maxNameLength)
 	}
 	if s.isNameTaken(name) {
 		return errors.New("This name is already taken.")
