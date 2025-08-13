@@ -76,7 +76,7 @@ func (s *server) sendHistory(client *client) {
 		return
 	}
 	for _, msg := range history {
-		s.send(client, s.formatOutputMsg(msg))
+		s.sendln(client, s.formatOutputMsg(msg))
 	}
 }
 
