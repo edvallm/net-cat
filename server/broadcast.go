@@ -61,11 +61,11 @@ func (m nameChangeMessage) getGroupName() string {
 }
 
 func (m nameChangeMessage) getPlain() string {
-	return fmt.Sprintf("[%s] %s changed their name to %s", m.timestamp, m.oldName, m.newName)
+	return fmt.Sprintf("[%s] [%s] changed their name to [%s]", m.timestamp, m.oldName, m.newName)
 }
 
 func (m nameChangeMessage) getColored() string {
-	return colorMagenta + m.getPlain() + ansiReset
+	return colorCyan + m.getPlain() + ansiReset
 }
 
 // Message interface implementation for systemMessage
@@ -78,7 +78,7 @@ func (m systemMessage) getPlain() string {
 }
 
 func (m systemMessage) getColored() string {
-	return ColorLightOrange + m.getPlain() + ansiReset
+	return colorBlue + m.getPlain() + ansiReset
 }
 
 // Message interface implementation for userMessage
