@@ -4,6 +4,25 @@ import (
 	"fmt"
 )
 
+/*
+ * Error struct for informing the clients about errors, rules or warnings as
+ * replies to their inputs.
+ */
+type userError struct {
+	content string
+	isError bool
+}
+
+/*
+ * Message structures
+ *
+ * The following 3 structures have as receipient a whole group
+ * broadcastMessage() is responsible for sending these to each on of the clients
+ *
+ * They are separated in 3 categories and their names should be easy to see
+ * to which events are being used.
+ *
+ */
 type systemMessage struct {
 	group     string
 	content   string
@@ -25,69 +44,93 @@ type nameChangeMessage struct {
 	newName   string
 }
 
+/*
+ * The following interace is required to be implemented for each of the above
+ * structures, solely for convenience.
+ *
+ */
 type message interface {
-	getGroup() string
+	getGroupName() string
 	getPlain() string
 	getColored() string
 }
 
-// message interface implementation for nameChangeMessage
-func (m nameChangeMessage) getGroup() string {
+// Message interface implementations for nameChangeMessage
+func (m nameChangeMessage) getGroupName() string {
 	return m.group
 }
 
 func (m nameChangeMessage) getPlain() string {
-	return fmt.Sprintf("[%s] %s changed their name to %s\n", m.timestamp, m.oldName, m.newName)
+	return fmt.Sprintf("[%s] %s changed their name to %s", m.timestamp, m.oldName, m.newName)
 }
 
 func (m nameChangeMessage) getColored() string {
 	return colorMagenta + m.getPlain() + ansiReset
 }
 
-// message interface implementation for systemMessage
-func (m systemMessage) getGroup() string {
+// Message interface implementation for systemMessage
+func (m systemMessage) getGroupName() string {
 	return m.group
 }
 
 func (m systemMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + m.content + "\n"
+	return "[" + m.timestamp + "] " + m.content
 }
 
 func (m systemMessage) getColored() string {
 	return ColorLightOrange + m.getPlain() + ansiReset
 }
 
-// message interface implementation for userMessage
-func (m userMessage) getGroup() string {
+// Message interface implementation for userMessage
+func (m userMessage) getGroupName() string {
 	return m.group
 }
 
 func (m userMessage) getPlain() string {
-	return "[" + m.timestamp + "][" + m.clientName + "]: " + m.content + "\n"
+	return "[" + m.timestamp + "][" + m.clientName + "]: " + m.content
 }
 
 func (m userMessage) getColored() string {
-	return "[" + m.timestamp + "][" + m.clientColor + m.clientName + ansiReset + "]: " + m.content + "\n"
+	return "[" + m.timestamp + "][" + m.clientColor + m.clientName + ansiReset + "]: " + m.content
 }
 
+// Selects colored or monochromatic output and returns it
+func (s *server) formatOutputMsg(msg message) string {
+	if s.conf.color {
+		return msg.getColored()
+	}
+	return msg.getPlain()
+}
+
+/*
+ * Sends a message to a client
+ * Avoid using this, instead use the wrapper functions after this one
+ */
+func (s *server) sendMessage(client *client, msg string) {
+	if _, err := client.conn.Write([]byte(msg)); err != nil {
+		printInfo(err.Error())
+		s.removeClient(client, err)
+	}
+}
+
+// Wrapper of sendMessage command
+func (s *server) send(client *client, msg string) {
+	s.sendMessage(client, msg)
+}
+
+// Wrapper of sendMessage command, prints new line at the end of the string
+func (s *server) sendln(client *client, msg string) {
+	s.sendMessage(client, msg+"\n")
+}
+
+// Broadcasts messages to a whole group
 func (s *server) broadcastMessage(msg message) {
-	s.mu.Lock()
-	group := s.groups[msg.getGroup()]
-	s.mu.Unlock()
-	if group == nil {
+	group := s.getGroup(msg.getGroupName())
+	if group.isEmpty() {
 		return
 	}
-	// Pre-format the broadcast message
-	var output string
-	if s.conf.color {
-		output = msg.getColored()
-	} else {
-		output = msg.getPlain()
-	}
+	output := s.formatOutputMsg(msg)
 	for _, client := range group.clients {
-		// Send synchronously to each client, removing any that error
-		if _, err := client.conn.Write([]byte(output)); err != nil {
-			s.removeClient(client, err)
-		}
+		s.sendln(client, output)
 	}
 }

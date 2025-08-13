@@ -2,32 +2,17 @@ package server
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
-	"net"
 	"strings"
 	"time"
 )
 
-func (s *server) validateName(name string) error {
-	if name == "" {
-		return errors.New("Empty names are not allowed.")
-	}
-	if len([]rune(name)) > maxNameLength {
-		return errors.New("Names can have up to " + fmt.Sprintf("%d", maxNameLength) + " characters.")
-	}
-	if s.isNameTaken(name) {
-		return errors.New("This name is already taken.")
-	}
-	return nil
-}
+func (s *server) handleClient(client *client) {
+	defer client.conn.Close()
+	s.send(client, welcomeMessage)
+	reader := bufio.NewReader(client.conn)
 
-func (s *server) handleClient(conn net.Conn) {
-	defer conn.Close()
-	conn.Write([]byte(welcomeMessage))
-	reader := bufio.NewReader(conn)
-
-	client, err := s.setUpNewClient(reader, conn)
+	client, err := s.setUpNewClient(reader, client)
 	if err != nil {
 		s.quitCommand(client, "error setting up client")
 		return
@@ -44,7 +29,7 @@ func (s *server) handleClient(conn net.Conn) {
 		}
 
 		if time.Since(lastMsgTimestamp) < messageInterval {
-			conn.Write([]byte("Flooding is not allowed\n"))
+			s.sendln(client, "Flooding is not allowed")
 			if caughtFlooding > floodThreshold {
 				s.quitCommand(client, "Flooding is not allowed.")
 				return
@@ -52,10 +37,11 @@ func (s *server) handleClient(conn net.Conn) {
 			caughtFlooding++
 			continue
 		}
+
 		msg = strings.TrimSpace(msg)
-		err = validateInput(msg)
-		if err != nil {
-			conn.Write([]byte(err.Error() + "\n"))
+		uErr := validateInput(msg)
+		if uErr.isError {
+			s.sendln(client, uErr.content)
 			continue
 		}
 		if msg == "" {
@@ -70,11 +56,10 @@ func (s *server) handleClient(conn net.Conn) {
 	}
 }
 
+// Check if name already exists in any group
 func (s *server) isNameTaken(name string) bool {
-	// Check if name already exists in any group
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, group := range s.groups {
+	groups := s.getGroups()
+	for _, group := range groups {
 		for _, existingClient := range group.clients {
 			if existingClient.name == name {
 				return true
@@ -86,25 +71,12 @@ func (s *server) isNameTaken(name string) bool {
 
 // Send chat history for the group, preserving each user's color on the prefix
 func (s *server) sendHistory(client *client) {
-	s.mu.Lock()
-	group, ok := s.groups[client.group]
-	if !ok {
-		s.mu.Unlock()
+	history := s.getHistory(client)
+	if history == nil {
 		return
 	}
-	// Create a new slice with the same length as the history
-	historyCopy := make([]message, len(group.history))
-	copy(historyCopy, group.history) // copy the elements
-	s.mu.Unlock()
-	for _, msg := range historyCopy {
-		// Pre-format the broadcast message
-		var output string
-		if s.conf.color {
-			output = msg.getColored()
-		} else {
-			output = msg.getPlain()
-		}
-		client.conn.Write([]byte(output))
+	for _, msg := range history {
+		s.sendln(client, s.formatOutputMsg(msg))
 	}
 }
 
@@ -123,13 +95,13 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	case msg == "/groups":
 		s.groupListCommand(client)
 	case msg == "/whereami":
-		client.whereAmICommand()
+		s.whereAmICommand(client)
 	case msg == "/who":
 		s.whoCommand(client)
 	case msg == "/help":
-		client.helpCommand()
+		s.helpCommand(client)
 	case msg == "/clear":
-		client.clearScreenCommand()
+		s.clearScreenCommand(client)
 	case msg == "/quit":
 		s.quitCommand(client, "client issued /quit command")
 	default:
@@ -137,9 +109,9 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	}
 }
 
-func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
+func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
 	var name string
-	conn.Write([]byte(initialNamePrompt))
+	s.send(client, initialNamePrompt)
 	for {
 		input, err := reader.ReadString('\n')
 		if err != nil {
@@ -147,14 +119,16 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 			return "", err
 		}
 		name = strings.TrimSpace(input)
-		err = validateInput(name)
-		if err != nil {
-			conn.Write([]byte(err.Error() + " Please choose a name: "))
+		uErr := validateInput(name)
+		if uErr.isError {
+			s.send(client, uErr.content)
+			s.send(client, " Please choose a name: ")
 			continue
 		}
-		err = s.validateName(name)
-		if err != nil {
-			conn.Write([]byte(err.Error() + " Please choose a name: "))
+		uErr = s.validateName(name)
+		if uErr.isError {
+			s.send(client, uErr.content)
+			s.send(client, " Please choose a name: ")
 			continue
 		}
 		break
@@ -162,27 +136,15 @@ func (s *server) setName(reader *bufio.Reader, conn net.Conn) (string, error) {
 	return name, nil
 }
 
-func (s *server) instatiateGroup(groupName string) {
-	s.mu.Lock()
-	if s.groups[groupName] == nil {
-		s.groups[groupName] = &group{
-			name:    groupName,
-			clients: make(map[net.Conn]*client),
-			history: []message{},
-		}
-	}
-	s.mu.Unlock()
-}
-
-func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, error) {
-	name, err := s.setName(reader, conn)
+func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, error) {
+	name, err := s.setName(reader, client)
 	if err != nil {
 		return nil, err
 	}
 	s.instatiateGroup(defaultGroup)
-	client := s.registerClient(name, conn)
+	client = s.registerClient(name, client)
 	// Welcome messages
-	client.whereAmICommand()
+	s.whereAmICommand(client)
 	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
 	joinMsg := systemMessage{
@@ -190,11 +152,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, conn net.Conn) (*client, e
 		content:   fmt.Sprintf("[%s] has joined the chat.", client.name),
 		timestamp: getTimestamp(),
 	}
-	s.broadcastMessage(joinMsg)
-	s.mu.Lock()
-	s.groups[client.group].history = append(s.groups[client.group].history, joinMsg)
-	s.mu.Unlock()
-	appendToLog(joinMsg)
-	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + ansiReset))
+	s.sendAndSave(joinMsg)
+	s.sendln(client, ansiBold + "Type /help to see all available commands." + ansiReset)
 	return client, nil
 }
