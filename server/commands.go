@@ -27,6 +27,10 @@ func (s *server) changeNameCommand(client *client, name string) {
 		oldName:   oldName,
 		newName:   client.name,
 	}
+
+	// Terminal log
+	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", renameMsg.oldName, renameMsg.newName))
+
 	s.sendAndSave(renameMsg)
 }
 
@@ -71,7 +75,7 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	}
 
 	// Terminal log
-	printInfo(fmt.Sprintf("%s moved to group [%s]", client.name, newGroup))
+	printInfo(fmt.Sprintf("%s moved from [%s] to group [%s]", client.name, oldGroup, newGroup))
 
 	s.sendAndSave(leaveMsg)
 	s.sendAndSave(joinMsg)
@@ -82,19 +86,10 @@ func (s *server) quitCommand(client *client, reason string) {
 	if client == nil {
 		return
 	}
-	group := client.group // capture group before removal
 
 	s.sendln(client, "Disconnected from server. Goodbye!")
-	client.conn.Close() // close connection before removing
 
 	s.removeClient(client, errors.New(reason))
-
-	leaveMsg := systemMessage{
-		group:     group,
-		content:   fmt.Sprintf("%s has left the chat.", client.name),
-		timestamp: getTimestamp(),
-	}
-	s.sendAndSave(leaveMsg)
 }
 
 // /clear
@@ -130,7 +125,7 @@ func (s *server) groupListCommand(client *client) {
 
 // /whereami
 func (s *server) whereAmICommand(c *client) {
-	s.sendln(c, "You are currently in group: " + c.group)
+	s.sendln(c, "You are currently in group: "+c.group)
 }
 
 // /help
