@@ -2,6 +2,7 @@ package server
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -14,7 +15,7 @@ func (s *server) handleClient(client *client) {
 
 	client, err := s.setUpNewClient(reader, client)
 	if err != nil {
-		s.quitCommand(client, "error setting up client")
+		s.removeClient(client, fmt.Errorf("error setting up: %v", err))
 		return
 	}
 
@@ -24,14 +25,14 @@ func (s *server) handleClient(client *client) {
 	for {
 		msg, err := reader.ReadString('\n')
 		if err != nil {
-			s.quitCommand(client, "client disconnected")
+			s.removeClient(client, fmt.Errorf("error reading (disconnected): %v", err))
 			return
 		}
 
 		if time.Since(lastMsgTimestamp) < messageInterval {
 			s.sendln(client, "Flooding is not allowed")
 			if caughtFlooding > floodThreshold {
-				s.quitCommand(client, "Flooding is not allowed.")
+				s.removeClient(client, errors.New("flooding is not allowed"))
 				return
 			}
 			caughtFlooding++
@@ -153,6 +154,6 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 		timestamp: getTimestamp(),
 	}
 	s.sendAndSave(joinMsg)
-	s.sendln(client, ansiBold + "Type /help to see all available commands." + ansiReset)
+	s.sendln(client, ansiBold+"Type /help to see all available commands."+ansiReset)
 	return client, nil
 }
