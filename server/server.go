@@ -133,7 +133,7 @@ func (s *server) listenAndAccept() error {
 		}
 
 		if s.totalClients() >= s.conf.maxClients {
-			client.conn.Write([]byte("Server is full. Try again later.\n"))
+			s.sendln(client, "Server is full. Try again later.")
 			client.conn.Close()
 			continue
 		}

@@ -9,7 +9,7 @@ import (
 
 func (s *server) handleClient(client *client) {
 	defer client.conn.Close()
-	client.conn.Write([]byte(welcomeMessage))
+	s.send(client, welcomeMessage)
 	reader := bufio.NewReader(client.conn)
 
 	client, err := s.setUpNewClient(reader, client)
@@ -29,7 +29,7 @@ func (s *server) handleClient(client *client) {
 		}
 
 		if time.Since(lastMsgTimestamp) < messageInterval {
-			client.conn.Write([]byte("Flooding is not allowed\n"))
+			s.sendln(client, "Flooding is not allowed")
 			if caughtFlooding > floodThreshold {
 				s.quitCommand(client, "Flooding is not allowed.")
 				return
@@ -76,7 +76,7 @@ func (s *server) sendHistory(client *client) {
 		return
 	}
 	for _, msg := range history {
-		client.conn.Write([]byte(s.formatOutputMsg(msg)))
+		s.send(client, s.formatOutputMsg(msg))
 	}
 }
 
@@ -111,7 +111,7 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 
 func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
 	var name string
-	client.conn.Write([]byte(initialNamePrompt))
+	s.send(client, initialNamePrompt)
 	for {
 		input, err := reader.ReadString('\n')
 		if err != nil {
@@ -122,13 +122,13 @@ func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
 		uErr := validateInput(name)
 		if uErr.isError {
 			s.send(client, uErr.content)
-			client.conn.Write([]byte(" Please choose a name: "))
+			s.send(client, " Please choose a name: ")
 			continue
 		}
 		uErr = s.validateName(name)
 		if uErr.isError {
 			s.send(client, uErr.content)
-			client.conn.Write([]byte(" Please choose a name: "))
+			s.send(client, " Please choose a name: ")
 			continue
 		}
 		break
@@ -153,6 +153,6 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 		timestamp: getTimestamp(),
 	}
 	s.sendAndSave(joinMsg)
-	client.conn.Write([]byte(ansiBold + "Type /help to see all available commands.\n" + ansiReset))
+	s.sendln(client, ansiBold + "Type /help to see all available commands." + ansiReset)
 	return client, nil
 }
