@@ -7,30 +7,21 @@ import (
 )
 
 // /name
+
 func (s *server) changeNameCommand(client *client, name string) {
-	name = strings.TrimSpace(name)
-	uErr := s.validateName(name)
-	if uErr.isError {
+	oldName := client.name
+	if uErr := s.applyNameChange(client, name); uErr.isError {
 		s.sendln(client, uErr.content)
 		return
 	}
 
-	s.mu.Lock()
-	oldName := client.name
-	client.name = name
-	s.mu.Unlock()
-
-	// Format and broadcast rename message
 	renameMsg := nameChangeMessage{
 		group:     client.group,
 		timestamp: getTimestamp(),
 		oldName:   oldName,
-		newName:   client.name,
+		newName:   name,
 	}
-
-	// Terminal log
-	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", renameMsg.oldName, renameMsg.newName))
-
+	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, name))
 	s.sendAndSave(renameMsg)
 }
 
