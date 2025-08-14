@@ -15,7 +15,6 @@ func (s *server) handleClient(client *client) {
 
 	client, err := s.setUpNewClient(reader, client)
 	if err != nil {
-		s.removeClient(client, fmt.Errorf("error setting up: %v", err))
 		return
 	}
 
@@ -110,40 +109,30 @@ func (s *server) parseMessageOrCommand(client *client, msg string) {
 	}
 }
 
-func (s *server) setName(reader *bufio.Reader, client *client) (string, error) {
-	var name string
-	s.send(client, initialNamePrompt)
+func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, error) {
 	for {
+		s.send(client, initialNamePrompt)
 		input, err := reader.ReadString('\n')
 		if err != nil {
-			printInfo("error reading name: " + err.Error())
-			return "", err
+			printInfo("Error reading new client name: " + err.Error())
+			return nil, err
 		}
-		name = strings.TrimSpace(input)
+		name := strings.TrimSpace(input)
+
 		uErr := validateInput(name)
 		if uErr.isError {
-			s.send(client, uErr.content)
-			s.send(client, " Please choose a name: ")
+			s.send(client, uErr.content+" Please choose a name: ")
 			continue
 		}
-		uErr = s.validateName(name)
-		if uErr.isError {
-			s.send(client, uErr.content)
-			s.send(client, " Please choose a name: ")
+
+		if uErr := s.applyNameChange(client, name); uErr.isError {
+			s.send(client, uErr.content+" Please choose a name: ")
 			continue
 		}
 		break
 	}
-	return name, nil
-}
-
-func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, error) {
-	name, err := s.setName(reader, client)
-	if err != nil {
-		return nil, err
-	}
 	s.instatiateGroup(defaultGroup)
-	client = s.registerClient(name, client)
+	client = s.registerClient(client.name, client)
 	// Welcome messages
 	s.whereAmICommand(client)
 	s.sendHistory(client)
@@ -156,4 +145,17 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 	s.sendAndSave(joinMsg)
 	s.sendln(client, ansiBold+"Type /help to see all available commands."+ansiReset)
 	return client, nil
+}
+
+func (s *server) applyNameChange(client *client, name string) userError {
+	uErr := s.validateName(name)
+	if uErr.isError {
+		return uErr
+	}
+
+	s.mu.Lock()
+	client.name = name
+	s.mu.Unlock()
+
+	return userError{}
 }
