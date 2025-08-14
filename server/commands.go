@@ -22,7 +22,7 @@ func (s *server) changeNameCommand(client *client, name string) {
 		oldName:   oldName,
 		newName:   client.name,
 	}
-	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, client.name))
+	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", renameMsg.oldName, renameMsg.newName))
 	s.sendAndSave(renameMsg)
 }
 
