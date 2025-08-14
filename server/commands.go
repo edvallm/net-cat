@@ -20,9 +20,9 @@ func (s *server) changeNameCommand(client *client, name string) {
 		group:     client.group,
 		timestamp: getTimestamp(),
 		oldName:   oldName,
-		newName:   newName,
+		newName:   client.name,
 	}
-	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, newName))
+	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, client.name))
 	s.sendAndSave(renameMsg)
 }
 
