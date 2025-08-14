@@ -15,7 +15,6 @@ func (s *server) handleClient(client *client) {
 
 	client, err := s.setUpNewClient(reader, client)
 	if err != nil {
-		s.removeClient(client, fmt.Errorf("error setting up: %v", err))
 		return
 	}
 
@@ -115,11 +114,18 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 		s.send(client, initialNamePrompt)
 		input, err := reader.ReadString('\n')
 		if err != nil {
-			printInfo("error reading name: " + err.Error())
+			printInfo("Error reading new client name: " + err.Error())
 			return nil, err
 		}
+		name := strings.TrimSpace(input)
 
-		if uErr := s.applyNameChange(client, input); uErr.isError {
+		uErr := validateInput(name)
+		if uErr.isError {
+			s.send(client, uErr.content+" Please choose a name: ")
+			continue
+		}
+
+		if uErr := s.applyNameChange(client, name); uErr.isError {
 			s.send(client, uErr.content+" Please choose a name: ")
 			continue
 		}
@@ -142,12 +148,7 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 }
 
 func (s *server) applyNameChange(client *client, name string) userError {
-	name = strings.TrimSpace(name)
-	uErr := validateInput(name)
-	if uErr.isError {
-		return uErr
-	}
-	uErr = s.validateName(name)
+	uErr := s.validateName(name)
 	if uErr.isError {
 		return uErr
 	}

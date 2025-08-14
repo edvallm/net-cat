@@ -10,7 +10,8 @@ import (
 
 func (s *server) changeNameCommand(client *client, name string) {
 	oldName := client.name
-	if uErr := s.applyNameChange(client, name); uErr.isError {
+	newName := strings.TrimSpace(name)
+	if uErr := s.applyNameChange(client, newName); uErr.isError {
 		s.sendln(client, uErr.content)
 		return
 	}
@@ -19,9 +20,9 @@ func (s *server) changeNameCommand(client *client, name string) {
 		group:     client.group,
 		timestamp: getTimestamp(),
 		oldName:   oldName,
-		newName:   name,
+		newName:   newName,
 	}
-	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, name))
+	printInfo(fmt.Sprintf("[%s] changed their name to [%s]", oldName, newName))
 	s.sendAndSave(renameMsg)
 }
 
