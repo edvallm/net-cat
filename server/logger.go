@@ -26,7 +26,7 @@ func appendToLog(msg message) {
 	}
 	defer f.Close()
 
-	_, _ = f.WriteString(msg.getPlain())
+	_, _ = f.WriteString(msg.getPlain() + "\n")
 }
 
 func (s *server) appendHistory(msg message) {

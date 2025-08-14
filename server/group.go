@@ -42,6 +42,10 @@ func (s *server) getGroup(groupName string) group {
 func (s *server) removeClientFromGroup(conn net.Conn, groupName string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_, ok := s.groups[groupName]
+	if !ok {
+		return
+	}
 	delete(s.groups[groupName].clients, conn)
 }
 

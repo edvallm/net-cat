@@ -35,7 +35,17 @@ func (s *server) removeClient(client *client, reason error) {
 	if err != nil {
 		printInfo(err.Error())
 	}
-	printInfo(fmt.Sprintf("removed client %s from group %s due to: %v", client.name, client.group, reason))
+
+	group := client.group
+
+	leaveMsg := systemMessage{
+		group:     group,
+		content:   fmt.Sprintf("[%s] has left the chat.", client.name),
+		timestamp: getTimestamp(),
+	}
+	s.sendAndSave(leaveMsg)
+
+	printInfo(fmt.Sprintf("Removed client %s from group %s due to: %v", client.name, client.group, reason))
 }
 
 func (s *server) totalClients() int {
