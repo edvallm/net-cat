@@ -62,3 +62,15 @@ func (s *server) sendAndSave(msg message) {
 	s.appendHistory(msg)
 	appendToLog(msg)
 }
+
+func (s *server) findClientByName(name string) *client {
+	groups := s.getGroups()
+	for _, group := range groups {
+		for _, client := range group.clients {
+			if client.name == name {
+				return client
+			}
+		}
+	}
+	return nil
+}
