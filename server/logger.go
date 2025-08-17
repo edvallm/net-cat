@@ -32,5 +32,10 @@ func appendToLog(msg message) {
 func (s *server) appendHistory(msg message) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_, ok := s.groups[msg.getGroupName()]
+	if !ok {
+		printInfo(fmt.Sprintf("Target group [%s] was not found", msg.getGroupName()))
+		return
+	}
 	s.groups[msg.getGroupName()].history = append(s.groups[msg.getGroupName()].history, msg)
 }
