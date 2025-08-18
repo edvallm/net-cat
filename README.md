@@ -71,6 +71,18 @@ go run . -c 3030
 # → listens on port 3030, color enabled
 ```
 
+### Tests
+
+You can run the tests for the server using the following command:
+```bash
+go test -v ./...
+```
+
+To run the tests and see the coverage of each statement you can use the script:
+```bash
+./test-and-coverage.sh
+```
+
 ---
 
 ## Client (`client` mode)
