@@ -16,7 +16,6 @@ func isPortValid(port string) bool {
 	}
 	var num uint16
 	n, err := fmt.Sscanf(port, "%d", &num)
-	fmt.Println(num)
 	if err != nil || n != 1 {
 		return false
 	}
