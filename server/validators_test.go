@@ -117,4 +117,49 @@ func TestValidateInput(t *testing.T) {
 	}
 }
 // func (s *server) validateName(name string) userError {
-// func validateGroupName(name string) userError {
+func TestValidateGroupName(t *testing.T) {
+	tests := []struct{
+		name string
+		input string
+		want userError
+	}{
+		{
+			name: "Empty",
+			input: "",
+			want: userError{
+				isError: true,
+				content: "Group name cannot be empty.",
+			},
+		},
+		{
+			name: "Valid",
+			input: "valid",
+			want: userError{
+				isError: false,
+			},
+		},
+		{
+			name: "Full length group name (25 characters)",
+			input: "aaaaaaaaaaaaaaaaaaaaaaaaa",
+			want: userError{
+				isError: false,
+			},
+		},
+		{
+			name: "Too many (26) characters",
+			input: "aaaaaaaaaaaaaaaaaaaaaaaaaa",
+			want: userError{
+				isError: true,
+				content: "Group name can be up to 25 characters.",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := validateGroupName(tt.input)
+			if got != tt.want {
+				t.Errorf("Expected %#v got %#v", tt.want, got)
+			}
+		})
+	}
+}
