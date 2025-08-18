@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -100,18 +101,18 @@ func TestValidateInput(t *testing.T) {
 			},
 		},
 		{
-			name:  "Full length message (1024 characters)",
+			name:  fmt.Sprintf("Full length message (%d characters)", maxMessageLength),
 			input: strings.Repeat("a", maxMessageLength),
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name:  "Exceeding max length message (1025 characters)",
+			name:  fmt.Sprintf("Exceeding max length message (%d characters)", maxMessageLength+1),
 			input: strings.Repeat("a", maxMessageLength+1),
 			want: userError{
 				isError: true,
-				content: "Message can't exceed 1024 characters.",
+				content: fmt.Sprintf("Message can't exceed %d characters.", maxMessageLength),
 			},
 		},
 	}
@@ -148,18 +149,18 @@ func TestValidateGroupName(t *testing.T) {
 			},
 		},
 		{
-			name:  "Full length group name (25 characters)",
+			name:  fmt.Sprintf("Full length group name (%d characters)", maxGroupLength),
 			input: strings.Repeat("a", maxGroupLength),
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name:  "Too many (26) characters",
+			name:  fmt.Sprintf("Too many (%d) characters", maxGroupLength+1),
 			input: strings.Repeat("a", maxGroupLength+1),
 			want: userError{
 				isError: true,
-				content: "Group name can be up to 25 characters.",
+				content: fmt.Sprintf("Group name can be up to %d characters.", maxGroupLength),
 			},
 		},
 	}
