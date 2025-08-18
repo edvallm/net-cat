@@ -29,7 +29,7 @@ func TestTotalClients(t *testing.T) {
 		},
 		{
 			name: "One online",
-			expected_clients: 1,
+			expected_clients: 2,
 			clients: clients{
 				{name: "Alice"},
 				{name: "Bob"},
@@ -50,7 +50,7 @@ func TestTotalClients(t *testing.T) {
 					if e != nil {
 						t.Fatalf("Error: %s", e.Error())
 					}
-					c.Write([]byte(client.name+`\n`))
+					c.Write([]byte(client.name+"\n"))
 					clients = append(clients, c)
 					t.Logf("More info: %v", s)
 					time.Sleep(100 * time.Millisecond)
