@@ -55,51 +55,51 @@ func TestIsPortValid(t *testing.T) {
 }
 
 func TestValidateInput(t *testing.T) {
-	tests := []struct{
-		name string
+	tests := []struct {
+		name  string
 		input string
-		want userError
+		want  userError
 	}{
 		{
-			name: "Valid",
+			name:  "Valid",
 			input: "valid",
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name: "Invalid characters (\x00)",
-			input: "valid"+string('\x00'),
+			name:  "Invalid characters (\x00)",
+			input: "valid" + string('\x00'),
 			want: userError{
 				isError: true,
 				content: "Non allowed characters detected. Message rejected.",
 			},
 		},
 		{
-			name: "Invalid characters (\x1f)",
-			input: "valid"+string('\x1f'),
+			name:  "Invalid characters (\x1f)",
+			input: "valid" + string('\x1f'),
 			want: userError{
 				isError: true,
 				content: "Non allowed characters detected. Message rejected.",
 			},
 		},
 		{
-			name: "Invalid characters (\x7f)",
-			input: "valid"+string('\x7f'),
+			name:  "Invalid characters (\x7f)",
+			input: "valid" + string('\x7f'),
 			want: userError{
 				isError: true,
 				content: "Non allowed characters detected. Message rejected.",
 			},
 		},
 		{
-			name: "Full length message (1024 characters)",
+			name:  "Full length message (1024 characters)",
 			input: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name: "Exceeding max length message (1025 characters)",
+			name:  "Exceeding max length message (1025 characters)",
 			input: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 			want: userError{
 				isError: true,
@@ -116,15 +116,16 @@ func TestValidateInput(t *testing.T) {
 		})
 	}
 }
+
 // func (s *server) validateName(name string) userError {
 func TestValidateGroupName(t *testing.T) {
-	tests := []struct{
-		name string
+	tests := []struct {
+		name  string
 		input string
-		want userError
+		want  userError
 	}{
 		{
-			name: "Empty",
+			name:  "Empty",
 			input: "",
 			want: userError{
 				isError: true,
@@ -132,21 +133,21 @@ func TestValidateGroupName(t *testing.T) {
 			},
 		},
 		{
-			name: "Valid",
+			name:  "Valid",
 			input: "valid",
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name: "Full length group name (25 characters)",
+			name:  "Full length group name (25 characters)",
 			input: "aaaaaaaaaaaaaaaaaaaaaaaaa",
 			want: userError{
 				isError: false,
 			},
 		},
 		{
-			name: "Too many (26) characters",
+			name:  "Too many (26) characters",
 			input: "aaaaaaaaaaaaaaaaaaaaaaaaaa",
 			want: userError{
 				isError: true,

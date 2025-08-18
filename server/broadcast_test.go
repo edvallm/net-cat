@@ -36,9 +36,9 @@ func TestBroadcastMessage(t *testing.T) {
 		{
 			name: "User message",
 			message: userMessage{
-				group:   "groupname",
-				content: "Sample message",
-				timestamp: "2000-01-01 00:00:00",
+				group:      "groupname",
+				content:    "Sample message",
+				timestamp:  "2000-01-01 00:00:00",
 				clientName: "name",
 			},
 			color: false,
@@ -48,9 +48,9 @@ func TestBroadcastMessage(t *testing.T) {
 			name: "User message with color",
 			message: userMessage{
 				group:       "groupname",
-				content: "Sample message",
-				timestamp: "2000-01-01 00:00:00",
-				clientName: "name",
+				content:     "Sample message",
+				timestamp:   "2000-01-01 00:00:00",
+				clientName:  "name",
 				clientColor: colorBlue,
 			},
 			color: true,

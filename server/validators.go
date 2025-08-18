@@ -31,7 +31,7 @@ func validateInput(s string) userError {
 			}
 		}
 	}
-	return userError{ isError: false }
+	return userError{isError: false}
 }
 
 func (s *server) validateName(name string) userError {
@@ -53,7 +53,7 @@ func (s *server) validateName(name string) userError {
 			isError: true,
 		}
 	}
-	return userError{ isError: false }
+	return userError{isError: false}
 }
 
 func validateGroupName(name string) userError {
@@ -69,5 +69,5 @@ func validateGroupName(name string) userError {
 			isError: true,
 		}
 	}
-	return userError{ isError: false }
+	return userError{isError: false}
 }

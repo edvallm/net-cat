@@ -6,29 +6,28 @@ import (
 	"time"
 )
 
-
 func TestTotalClients(t *testing.T) {
-	type clients []struct{
-			name string
-		}
-	tests := []struct{
+	type clients []struct {
 		name string
-		clients clients
+	}
+	tests := []struct {
+		name             string
+		clients          clients
 		expected_clients int
 	}{
 		{
-			name: "No one online",
+			name:             "No one online",
 			expected_clients: 0,
 		},
 		{
-			name: "One client online",
+			name:             "One client online",
 			expected_clients: 1,
 			clients: clients{
 				{name: "Alice"},
 			},
 		},
 		{
-			name: "Two clients online",
+			name:             "Two clients online",
 			expected_clients: 2,
 			clients: clients{
 				{name: "Alice"},
@@ -50,7 +49,7 @@ func TestTotalClients(t *testing.T) {
 					if e != nil {
 						t.Fatalf("Error: %s", e.Error())
 					}
-					c.Write([]byte(client.name+"\n"))
+					c.Write([]byte(client.name + "\n"))
 					clients = append(clients, c)
 					t.Logf("More info: %v", s)
 					time.Sleep(100 * time.Millisecond)

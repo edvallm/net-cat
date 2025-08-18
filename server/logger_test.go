@@ -8,9 +8,9 @@ import (
 
 func TestAppendToLog(t *testing.T) {
 	tests := []struct {
-		name  string
-		msg   message
-		want  string
+		name string
+		msg  message
+		want string
 	}{
 		{
 			name: "Generic test",

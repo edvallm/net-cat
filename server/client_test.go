@@ -45,4 +45,5 @@ func TestIsNameTaken(t *testing.T) {
 	// 	t.Errorf("Expected name to change to name2 for initially some_name client.")
 	// }
 }
+
 // func TestApplyNameChange(client *client, name string) userError

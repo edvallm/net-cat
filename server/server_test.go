@@ -297,7 +297,6 @@ func TestHandleClient(t *testing.T) {
 	}
 	time.Sleep(100 * time.Millisecond) // Wait for the server to process
 
-
 	// Read the message from client 2
 	buffer := make([]byte, 4096)
 	_, err = conn2.Read(buffer)

@@ -28,42 +28,42 @@ func spawnServerHelper(t *testing.T, port string) (*server, error) {
 // Tests changeNameCommand
 func TestChangeNameCommand(t *testing.T) {
 	tests := []struct {
-		name    string
+		name string
 		// payload is a series of inputs we want our client to send
 		payload [][]byte
 		want    *client
 	}{
 		{
-			name:    "Valid name",
+			name: "Valid name",
 			payload: [][]byte{
 				[]byte("name_tester\n"),
 				[]byte("/name name_tester2\n"),
 			},
-			want: &client{ name: "name_tester2", group: "general" },
+			want: &client{name: "name_tester2", group: "general"},
 		},
 		{
-			name:    "Empty name",
+			name: "Empty name",
 			payload: [][]byte{
 				[]byte("name_tester\n"),
 				[]byte("/name  \n"),
 			},
-			want: &client{ name: "name_tester", group: "general" },
+			want: &client{name: "name_tester", group: "general"},
 		},
 		{
-			name:    "Invalid chars",
+			name: "Invalid chars",
 			payload: [][]byte{
 				[]byte("name_tester\n"),
 				[]byte("/name name_tester\x00\n"),
 			},
-			want: &client{ name: "name_tester", group: "general" },
+			want: &client{name: "name_tester", group: "general"},
 		},
 		{
-			name:    "Invalid length",
+			name: "Invalid length",
 			payload: [][]byte{
 				[]byte("name_tester\n"),
 				[]byte("/name name_tester_okookokok\n"),
 			},
-			want: &client{ name: "name_tester", group: "general" },
+			want: &client{name: "name_tester", group: "general"},
 		},
 	}
 	for _, tt := range tests {
@@ -125,36 +125,36 @@ func TestJoinGroupCommand(t *testing.T) {
 		want    *client
 	}{
 		{
-			name:    "Valid name",
+			name: "Valid name",
 			payload: [][]byte{
 				[]byte("join_tester\n"),
 				[]byte("/join a group\n"),
 			},
-			want: &client{ name: "join_tester", group: "a group" },
+			want: &client{name: "join_tester", group: "a group"},
 		},
 		{
-			name:    "Empty name",
+			name: "Empty name",
 			payload: [][]byte{
 				[]byte("join_tester\n"),
 				[]byte("/join  \n"),
 			},
-			want: &client{ name: "join_tester", group: "general" },
+			want: &client{name: "join_tester", group: "general"},
 		},
 		{
-			name:    "Invalid chars",
+			name: "Invalid chars",
 			payload: [][]byte{
 				[]byte("join_tester\n"),
 				[]byte("/join name_tester\x00\n"),
 			},
-			want: &client{ name: "join_tester", group: "general" },
+			want: &client{name: "join_tester", group: "general"},
 		},
 		{
-			name:    "Invalid length",
+			name: "Invalid length",
 			payload: [][]byte{
 				[]byte("join_tester\n"),
 				[]byte("/join join_tester_okookokokasdfas\n"),
 			},
-			want: &client{ name: "join_tester", group: "general" },
+			want: &client{name: "join_tester", group: "general"},
 		},
 	}
 	for _, tt := range tests {
@@ -213,7 +213,7 @@ func TestWhereAmICommand(t *testing.T) {
 		want    string
 	}{
 		{
-			name:    "Just joined (general)",
+			name: "Just joined (general)",
 			payload: [][]byte{
 				[]byte("wai_test\n"),
 				// []byte("/join a group\n"),
@@ -221,7 +221,7 @@ func TestWhereAmICommand(t *testing.T) {
 			want: "general",
 		},
 		{
-			name:    "Joined a different group",
+			name: "Joined a different group",
 			payload: [][]byte{
 				[]byte("wai_test\n"),
 				[]byte("/join group2\n"),
