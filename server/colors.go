@@ -2,6 +2,15 @@ package server
 
 import "fmt"
 
+const (
+	// ANSI codes
+	ansiReset   = "\033[0m"
+	ansiBold    = "\033[1m"
+	colorBlue   = "\033[34m"
+	colorCyan   = "\033[36m"
+	clearScreen = "\033[3J\033[H\033[2J"
+)
+
 var usableANSIColors = []int{
 	30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
 	40, 41, 42, 43, 44, 45, 46, 47, 48, 49,

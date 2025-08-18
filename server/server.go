@@ -88,8 +88,8 @@ func initializeServer(config serverConfiguration) (*server, error) {
 	if config.port == "" {
 		config.port = DefaultPort
 	}
-	if config.maxClients <= 0 {
-		config.maxClients = defaultMaxClients
+	if config.maxClients < 0 {
+		return nil, fmt.Errorf("error: Invalid max clients: %d", config.maxClients)
 	}
 	if !isPortValid(config.port) {
 		return nil, fmt.Errorf("error: Invalid port number: %s", config.port)
@@ -131,7 +131,7 @@ func (s *server) listenAndAccept() error {
 			conn: conn,
 		}
 
-		if s.totalClients() >= s.conf.maxClients {
+		if s.totalClients() >= s.conf.maxClients && s.conf.maxClients != 0 {
 			s.sendln(client, "Server is full. Try again later.")
 			client.conn.Close()
 			continue

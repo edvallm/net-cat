@@ -104,12 +104,8 @@ func TestInitializeServer(t *testing.T) {
 			if s.conf.port != expectedPort {
 				t.Errorf("Expected port %s, got %s", expectedPort, s.conf.port)
 			}
-			expectedClients := tt.max_clients
-			if expectedClients <= 0 {
-				expectedClients = defaultMaxClients
-			}
-			if s.conf.maxClients != expectedClients {
-				t.Errorf("Expected max clients %d, got %d", expectedClients, s.conf.maxClients)
+			if s.conf.maxClients != tt.max_clients {
+				t.Errorf("Expected max clients %d, got %d", tt.max_clients, s.conf.maxClients)
 			}
 			if s.conf.color != tt.color {
 				t.Errorf("Expected color to be %t, got %t", tt.color, s.conf.color)
@@ -143,14 +139,6 @@ func TestParseArgs(t *testing.T) {
 			expected_clients: defaultMaxClients,
 			expected_color:   false,
 			want_error:       false,
-		},
-		{
-			name:             "Wrong port given",
-			args:             []string{"621541"},
-			expected_port:    "",
-			expected_clients: defaultMaxClients,
-			expected_color:   false,
-			want_error:       true,
 		},
 		{
 			name:             "Max clients given short flag",

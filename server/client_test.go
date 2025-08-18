@@ -40,6 +40,8 @@ func TestIsNameTaken(t *testing.T) {
 	if client_action == nil {
 		t.Fatalf("Couldn't find client...\n")
 	}
+
+	s.StopServer()
 	// s.changeNameCommand(client_action, "name2")
 	// if client_action.name != "name2" {
 	// 	t.Errorf("Expected name to change to name2 for initially some_name client.")

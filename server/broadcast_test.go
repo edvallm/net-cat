@@ -23,7 +23,7 @@ func TestBroadcastMessage(t *testing.T) {
 				newName: "newname",
 			},
 			color: true,
-			want:  "\x1b[35m[] oldname changed their name to newname\x1b[0m",
+			want:  colorCyan + "[] [oldname] changed their name to [newname]\x1b[0m",
 		},
 		{
 			name: "System message",
@@ -31,7 +31,7 @@ func TestBroadcastMessage(t *testing.T) {
 				content: "Sample message",
 			},
 			color: true,
-			want:  colorCyan + "[] Sample message\033[0m",
+			want:  colorBlue + "[] Sample message\033[0m",
 		},
 		{
 			name: "User message",
