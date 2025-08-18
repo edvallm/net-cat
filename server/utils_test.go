@@ -43,17 +43,15 @@ func TestTotalClients(t *testing.T) {
 			}
 			time.Sleep(100 * time.Millisecond)
 			var clients []net.Conn
-			if tt.expected_clients > 0 {
-				for _, client := range tt.clients {
-					c, e := net.Dial("tcp", "localhost:18084")
-					if e != nil {
-						t.Fatalf("Error: %s", e.Error())
-					}
-					c.Write([]byte(client.name + "\n"))
-					clients = append(clients, c)
-					t.Logf("More info: %v", s)
-					time.Sleep(100 * time.Millisecond)
+			for _, client := range tt.clients {
+				c, e := net.Dial("tcp", "localhost:18084")
+				if e != nil {
+					t.Fatalf("Error: %s", e.Error())
 				}
+				c.Write([]byte(client.name + "\n"))
+				clients = append(clients, c)
+				t.Logf("More info: %v", s)
+				time.Sleep(100 * time.Millisecond)
 			}
 			time.Sleep(100 * time.Millisecond)
 			got := s.totalClients()

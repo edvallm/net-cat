@@ -6,8 +6,17 @@ import (
 
 // IsPortValid checks if the port is a valid number between 1-65535.
 func isPortValid(port string) bool {
+	if len(port) > 5 {
+		return false
+	}
+	for _, r := range port {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
 	var num uint16
 	n, err := fmt.Sscanf(port, "%d", &num)
+	fmt.Println(num)
 	if err != nil || n != 1 {
 		return false
 	}

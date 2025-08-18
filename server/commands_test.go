@@ -106,7 +106,7 @@ func TestChangeNameCommand(t *testing.T) {
 			for _, l := range target_group.clients {
 				got = l
 			}
-			// Do comapre (aka test)
+			// Do compare (aka test)
 			if got.name != tt.want.name {
 				t.Errorf("Expected %v, got %v\n", tt.want.name, got.name)
 			}
@@ -194,7 +194,7 @@ func TestJoinGroupCommand(t *testing.T) {
 			for _, l := range target_group.clients {
 				got = l
 			}
-			// Do comapre (aka test)
+			// Do compare (aka test)
 			if got.group != tt.want.group {
 				t.Errorf("Expected %v, got %v\n", tt.want.name, got.name)
 			}
@@ -216,7 +216,6 @@ func TestWhereAmICommand(t *testing.T) {
 			name: "Just joined (general)",
 			payload: [][]byte{
 				[]byte("wai_test\n"),
-				// []byte("/join a group\n"),
 			},
 			want: "general",
 		},
@@ -263,14 +262,13 @@ func TestWhereAmICommand(t *testing.T) {
 				t.Fatalf("Expected user was not found\n")
 			}
 			got := target_client.group
-			// Do comapre (aka test)
+			// Do compare (aka test)
 			if got != tt.want {
 				t.Errorf("Expected %v, got %v\n", tt.want, got)
 			}
 			// Disconnect and close server
 			conn.Write([]byte("/quit\n"))
 			s.StopServer()
-			time.Sleep(100 * time.Millisecond)
 		})
 	}
 }
