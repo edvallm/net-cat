@@ -1,206 +1,74 @@
 package server
 
-import "testing"
+import (
+	"net"
+	"testing"
+	"time"
+)
 
-func TestIsPortValid(t *testing.T) {
-	tests := []struct {
+
+func TestTotalClients(t *testing.T) {
+	type clients []struct{
+			name string
+		}
+	tests := []struct{
 		name string
-		port string
-		want bool
+		clients clients
+		expected_clients int
 	}{
 		{
-			name: "Valid",
-			port: "2525",
-			want: true,
+			name: "No one online",
+			expected_clients: 0,
 		},
 		{
-			name: "Invalid",
-			port: "252525",
-			want: false,
+			name: "One online",
+			expected_clients: 1,
+			clients: clients{
+				{name: "Alice"},
+			},
 		},
 		{
-			name: "Invalid with chars",
-			port: "aaa",
-			want: false,
-		},
-		{
-			name: "Negative",
-			port: "-2525",
-			want: false,
-		},
-		{
-			name: "Zero",
-			port: "0",
-			want: false,
-		},
-		{
-			name: "One",
-			port: "1",
-			want: true,
-		},
-		{
-			name: "Empty",
-			port: "",
-			want: false,
+			name: "One online",
+			expected_clients: 1,
+			clients: clients{
+				{name: "Alice"},
+				{name: "Bob"},
+			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := isPortValid(tt.port)
-			if tt.want != got {
-				t.Errorf("Expected %t got %t", tt.want, got)
+			s, e := spawnServerHelper(t, "18084")
+			if e != nil {
+				t.Fatalf("Error: %s", e.Error())
+			}
+			time.Sleep(100 * time.Millisecond)
+			var clients []net.Conn
+			if tt.expected_clients > 0 {
+				for _, client := range tt.clients {
+					c, e := net.Dial("tcp", "localhost:18084")
+					if e != nil {
+						t.Fatalf("Error: %s", e.Error())
+					}
+					c.Write([]byte(client.name+`\n`))
+					clients = append(clients, c)
+					t.Logf("More info: %v", s)
+					time.Sleep(100 * time.Millisecond)
+				}
+			}
+			time.Sleep(100 * time.Millisecond)
+			got := s.totalClients()
+			if got != tt.expected_clients {
+				t.Errorf("Error: expected %d got %d", tt.expected_clients, got)
+				t.Errorf("More info: %v", s)
+			}
+			for _, client := range clients {
+				client.Write([]byte("/quit\n"))
+			}
+			e = s.StopServer()
+			if e != nil {
+				t.Fatalf("Error: %s", e.Error())
 			}
 		})
 	}
 }
-
-// func TestNewSystemMessage(t *testing.T) {
-// 	tests := []struct {
-// 		name    string
-// 		group   string
-// 		content string
-// 		want    broadcastMessage
-// 	}{
-// 		{
-// 			name: "Empty",
-// 			want: broadcastMessage{
-// 				messageType: "system",
-// 			},
-// 		},
-// 		{
-// 			name:  "Empty with group set",
-// 			group: "test",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				messageType: "system",
-// 			},
-// 		},
-// 		{
-// 			name:    "Empty with content set",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				content:     "Sample message",
-// 				messageType: "system",
-// 			},
-// 		},
-// 		{
-// 			name:    "With values",
-// 			group:   "test",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				content:     "Sample message",
-// 				messageType: "system",
-// 			},
-// 		},
-// 	}
-// 	for _, tt := range tests {
-// 		t.Run(tt.name, func(t *testing.T) {
-// 			got := newSystemMessage(tt.group, tt.content)
-// 			if tt.want != got {
-// 				t.Errorf("Expected %v got %v", tt.want, got)
-// 			}
-// 		})
-// 	}
-// }
-//
-// func TestNewUserMessage(t *testing.T) {
-// 	tests := []struct {
-// 		name    string
-// 		group   string
-// 		content string
-// 		color   string
-// 		want    broadcastMessage
-// 	}{
-// 		{
-// 			name: "Empty",
-// 			want: broadcastMessage{
-// 				messageType: "user",
-// 			},
-// 		},
-// 		{
-// 			name:  "Empty with group set",
-// 			group: "test",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				messageType: "user",
-// 			},
-// 		},
-// 		{
-// 			name:    "Empty with content set",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				content:     "Sample message",
-// 				messageType: "user",
-// 			},
-// 		},
-// 		{
-// 			name:    "With values",
-// 			group:   "test",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				content:     "Sample message",
-// 				messageType: "user",
-// 			},
-// 		},
-// 	}
-// 	for _, tt := range tests {
-// 		t.Run(tt.name, func(t *testing.T) {
-// 			got := newUserMessage(tt.group, tt.content, tt.color)
-// 			if tt.want != got {
-// 				t.Errorf("Expected %v got %v", tt.want, got)
-// 			}
-// 		})
-// 	}
-// }
-//
-// func TestNewChangeNameMessage(t *testing.T) {
-// 	tests := []struct {
-// 		name    string
-// 		group   string
-// 		content string
-// 		want    broadcastMessage
-// 	}{
-// 		{
-// 			name: "Empty",
-// 			want: broadcastMessage{
-// 				messageType: "namechange",
-// 			},
-// 		},
-// 		{
-// 			name:  "Empty with group set",
-// 			group: "test",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				messageType: "namechange",
-// 			},
-// 		},
-// 		{
-// 			name:    "Empty with content set",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				content:     "Sample message",
-// 				messageType: "namechange",
-// 			},
-// 		},
-// 		{
-// 			name:    "With values",
-// 			group:   "test",
-// 			content: "Sample message",
-// 			want: broadcastMessage{
-// 				group:       "test",
-// 				content:     "Sample message",
-// 				messageType: "namechange",
-// 			},
-// 		},
-// 	}
-// 	for _, tt := range tests {
-// 		t.Run(tt.name, func(t *testing.T) {
-// 			got := newNameChangeMessage(tt.group, tt.content)
-// 			if tt.want != got {
-// 				t.Errorf("Expected %v got %v", tt.want, got)
-// 			}
-// 		})
-// 	}
-// }
