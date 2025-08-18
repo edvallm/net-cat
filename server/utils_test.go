@@ -21,14 +21,14 @@ func TestTotalClients(t *testing.T) {
 			expected_clients: 0,
 		},
 		{
-			name: "One online",
+			name: "One client online",
 			expected_clients: 1,
 			clients: clients{
 				{name: "Alice"},
 			},
 		},
 		{
-			name: "One online",
+			name: "Two clients online",
 			expected_clients: 2,
 			clients: clients{
 				{name: "Alice"},
