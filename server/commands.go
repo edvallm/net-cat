@@ -55,15 +55,19 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 	s.sendHistory(client)
 
 	// Notify groups
-	leaveMsg := systemMessage{
-		group:     oldGroup,
-		content:   fmt.Sprintf("[%s] has left the group.", client.name),
-		timestamp: getTimestamp(),
+	leaveMsg := leaveMessage{
+		systemMessage{
+			group:     oldGroup,
+			content:   fmt.Sprintf("[%s] has left the group.", client.name),
+			timestamp: getTimestamp(),
+		},
 	}
-	joinMsg := systemMessage{
-		group:     newGroup,
-		content:   fmt.Sprintf("[%s] has joined the group [%s].", client.name, newGroup),
-		timestamp: getTimestamp(),
+	joinMsg := joinMessage{
+		systemMessage{
+			group:     newGroup,
+			content:   fmt.Sprintf("[%s] has joined the group [%s].", client.name, newGroup),
+			timestamp: getTimestamp(),
+		},
 	}
 
 	// Terminal log

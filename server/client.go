@@ -139,10 +139,12 @@ func (s *server) setUpNewClient(reader *bufio.Reader, client *client) (*client, 
 	s.whereAmICommand(client)
 	s.sendHistory(client)
 	printInfo(fmt.Sprintf("%s joined group [%s]", client.name, defaultGroup))
-	joinMsg := systemMessage{
-		group:     defaultGroup,
-		content:   fmt.Sprintf("[%s] has joined the chat.", client.name),
-		timestamp: getTimestamp(),
+	joinMsg := connectMessage{
+		systemMessage{
+			group:     defaultGroup,
+			content:   fmt.Sprintf("[%s] has joined the chat.", client.name),
+			timestamp: getTimestamp(),
+		},
 	}
 	s.sendAndSave(joinMsg)
 	s.sendln(client, ansiBold+"Type /help to see all available commands."+ansiReset)

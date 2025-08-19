@@ -44,6 +44,22 @@ type nameChangeMessage struct {
 	newName   string
 }
 
+type connectMessage struct {
+	systemMessage
+}
+
+type disconnectMessage struct {
+	systemMessage
+}
+
+type joinMessage struct {
+	systemMessage
+}
+
+type leaveMessage struct {
+	systemMessage
+}
+
 /*
  * The following interace is required to be implemented for each of the above
  * structures, solely for convenience.
@@ -78,7 +94,23 @@ func (m systemMessage) getPlain() string {
 }
 
 func (m systemMessage) getColored() string {
+	return colorYellow + m.getPlain() + ansiReset
+}
+
+func (m connectMessage) getColored() string {
+	return colorGreen + m.getPlain() + ansiReset
+}
+
+func (m disconnectMessage) getColored() string {
+	return colorRed + m.getPlain() + ansiReset
+}
+
+func (m joinMessage) getColored() string {
 	return colorBlue + m.getPlain() + ansiReset
+}
+
+func (m leaveMessage) getColored() string {
+	return colorMagenta + m.getPlain() + ansiReset
 }
 
 // Message interface implementation for userMessage
