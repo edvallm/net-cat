@@ -56,18 +56,14 @@ func (s *server) joinGroupCommand(client *client, groupname string) {
 
 	// Notify groups
 	leaveMsg := leaveMessage{
-		systemMessage{
-			group:     oldGroup,
-			content:   fmt.Sprintf("[%s] has left the group.", client.name),
-			timestamp: getTimestamp(),
-		},
+		group:     oldGroup,
+		name:      client.name,
+		timestamp: getTimestamp(),
 	}
 	joinMsg := joinMessage{
-		systemMessage{
-			group:     newGroup,
-			content:   fmt.Sprintf("[%s] has joined the group [%s].", client.name, newGroup),
-			timestamp: getTimestamp(),
-		},
+		group:     newGroup,
+		name:      client.name,
+		timestamp: getTimestamp(),
 	}
 
 	// Terminal log

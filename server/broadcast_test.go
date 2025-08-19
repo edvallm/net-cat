@@ -12,8 +12,8 @@ func TestBroadcastMessage(t *testing.T) {
 	}{
 		{
 			name:    "Empty message",
-			message: systemMessage{},
-			want:    "[] ",
+			message: connectMessage{},
+			want:    "[] [] has joined the chat.",
 			color:   false,
 		},
 		{
@@ -26,12 +26,12 @@ func TestBroadcastMessage(t *testing.T) {
 			want:  colorCyan + "[] [oldname] changed their name to [newname]\x1b[0m",
 		},
 		{
-			name: "System message",
-			message: systemMessage{
-				content: "Sample message",
+			name: "Connect message",
+			message: connectMessage{
+				name: "Sample message",
 			},
 			color: true,
-			want:  colorYellow + "[] Sample message\033[0m",
+			want:  colorGreen + "[] [Sample message] has joined the chat.\x1b[0m",
 		},
 		{
 			name: "User message",

@@ -16,18 +16,13 @@ type userError struct {
 /*
  * Message structures
  *
- * The following 3 structures have as receipient a whole group
+ * The following 6 structures have as receipient a whole group
  * broadcastMessage() is responsible for sending these to each on of the clients
  *
- * They are separated in 3 categories and their names should be easy to see
+ * They are separated in 6 categories and their names should be easy to see
  * to which events are being used.
  *
  */
-type systemMessage struct {
-	group     string
-	content   string
-	timestamp string
-}
 
 type userMessage struct {
 	group       string
@@ -45,19 +40,27 @@ type nameChangeMessage struct {
 }
 
 type connectMessage struct {
-	systemMessage
+	group     string
+	name      string
+	timestamp string
 }
 
 type disconnectMessage struct {
-	systemMessage
+	group     string
+	name      string
+	timestamp string
 }
 
 type joinMessage struct {
-	systemMessage
+	group     string
+	name      string
+	timestamp string
 }
 
 type leaveMessage struct {
-	systemMessage
+	group     string
+	name      string
+	timestamp string
 }
 
 /*
@@ -84,29 +87,52 @@ func (m nameChangeMessage) getColored() string {
 	return colorCyan + m.getPlain() + ansiReset
 }
 
-// Message interface implementation for systemMessage
-func (m systemMessage) getGroupName() string {
+// Message interface implementation for connectMessage
+func (m connectMessage) getGroupName() string {
 	return m.group
 }
 
-func (m systemMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + m.content
-}
-
-func (m systemMessage) getColored() string {
-	return colorYellow + m.getPlain() + ansiReset
+func (m connectMessage) getPlain() string {
+	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has joined the chat.", m.name)
 }
 
 func (m connectMessage) getColored() string {
 	return colorGreen + m.getPlain() + ansiReset
 }
 
+// Message interface implementation for disconnectMessage
+func (m disconnectMessage) getGroupName() string {
+	return m.group
+}
+
+func (m disconnectMessage) getPlain() string {
+	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has left the chat.", m.name)
+}
+
 func (m disconnectMessage) getColored() string {
 	return colorRed + m.getPlain() + ansiReset
 }
 
+// Message interface implementation for joinMessage
+func (m joinMessage) getGroupName() string {
+	return m.group
+}
+
+func (m joinMessage) getPlain() string {
+	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has joined the group [%s].", m.name, m.group)
+}
+
 func (m joinMessage) getColored() string {
 	return colorBlue + m.getPlain() + ansiReset
+}
+
+// Message interface implementation for leaveMessage
+func (m leaveMessage) getGroupName() string {
+	return m.group
+}
+
+func (m leaveMessage) getPlain() string {
+	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has left the group.", m.name)
 }
 
 func (m leaveMessage) getColored() string {

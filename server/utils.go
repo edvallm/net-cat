@@ -39,11 +39,9 @@ func (s *server) removeClient(client *client, reason error) {
 	group := client.group
 
 	leaveMsg := disconnectMessage{
-		systemMessage{
-			group:     group,
-			content:   fmt.Sprintf("[%s] has left the chat.", client.name),
-			timestamp: getTimestamp(),
-		},
+		group:     group,
+		name:      client.name,
+		timestamp: getTimestamp(),
 	}
 	s.sendAndSave(leaveMsg)
 
