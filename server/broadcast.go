@@ -93,7 +93,7 @@ func (m connectMessage) getGroupName() string {
 }
 
 func (m connectMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has joined the chat.", m.name)
+	return fmt.Sprintf("[%s][%s] has joined the chat.", m.timestamp, m.name)
 }
 
 func (m connectMessage) getColored() string {
@@ -106,7 +106,7 @@ func (m disconnectMessage) getGroupName() string {
 }
 
 func (m disconnectMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has left the chat.", m.name)
+	return fmt.Sprintf("[%s][%s] has left the chat.", m.timestamp, m.name)
 }
 
 func (m disconnectMessage) getColored() string {
@@ -119,7 +119,7 @@ func (m joinMessage) getGroupName() string {
 }
 
 func (m joinMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has joined the group [%s].", m.name, m.group)
+	return fmt.Sprintf("[%s][%s] has joined the group [%s].", m.timestamp, m.name, m.group)
 }
 
 func (m joinMessage) getColored() string {
@@ -132,7 +132,7 @@ func (m leaveMessage) getGroupName() string {
 }
 
 func (m leaveMessage) getPlain() string {
-	return "[" + m.timestamp + "] " + fmt.Sprintf("[%s] has left the group.", m.name)
+	return fmt.Sprintf("[%s][%s] has left the group.", m.timestamp, m.name)
 }
 
 func (m leaveMessage) getColored() string {
@@ -145,11 +145,11 @@ func (m userMessage) getGroupName() string {
 }
 
 func (m userMessage) getPlain() string {
-	return "[" + m.timestamp + "][" + m.clientName + "]: " + m.content
+	return fmt.Sprintf("[%s][%s]: %s", m.timestamp, m.clientName, m.content)
 }
 
 func (m userMessage) getColored() string {
-	return "[" + m.timestamp + "][" + m.clientColor + m.clientName + ansiReset + "]: " + m.content
+	return fmt.Sprintf("[%s][%s]: %s", m.timestamp, m.clientColor+m.clientName+ansiReset, m.content)
 }
 
 // Selects colored or monochromatic output and returns it
