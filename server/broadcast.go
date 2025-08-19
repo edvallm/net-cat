@@ -130,6 +130,8 @@ func (s *server) broadcastMessage(msg message) {
 		return
 	}
 	output := s.formatOutputMsg(msg)
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, client := range group.clients {
 		s.sendln(client, output)
 	}
