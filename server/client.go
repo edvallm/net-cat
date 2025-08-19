@@ -59,6 +59,8 @@ func (s *server) handleClient(client *client) {
 // Check if name already exists in any group
 func (s *server) isNameTaken(name string) bool {
 	groups := s.getGroups()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, group := range groups {
 		for _, existingClient := range group.clients {
 			if existingClient.name == name {
