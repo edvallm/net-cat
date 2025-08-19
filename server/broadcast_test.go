@@ -31,7 +31,7 @@ func TestBroadcastMessage(t *testing.T) {
 				content: "Sample message",
 			},
 			color: true,
-			want:  colorBlue + "[] Sample message\033[0m",
+			want:  colorYellow + "[] Sample message\033[0m",
 		},
 		{
 			name: "User message",
