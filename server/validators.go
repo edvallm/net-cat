@@ -4,15 +4,23 @@ import (
 	"fmt"
 )
 
+// isValidNonNegativeNumber checks if the string only contains decimal digits.
+func isValidNonNegativeNumber(num string) bool {
+	for _, r := range num {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // IsPortValid checks if the port is a valid number between 1-65535.
 func isPortValid(port string) bool {
 	if len(port) > 5 {
 		return false
 	}
-	for _, r := range port {
-		if r < '0' || r > '9' {
-			return false
-		}
+	if !isValidNonNegativeNumber(port) {
+		return false
 	}
 	var num uint16
 	n, err := fmt.Sscanf(port, "%d", &num)
