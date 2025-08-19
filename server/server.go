@@ -62,7 +62,7 @@ func parseArgs(args []string) (serverConfiguration, error) {
 				return conf, fmt.Errorf("error: Missing value for maxclients")
 			}
 			var mc int
-			if _, err := fmt.Sscanf(args[i+1], "%d", &mc); err != nil || mc <= 0 {
+			if _, err := fmt.Sscanf(args[i+1], "%d", &mc); err != nil || mc < 0 {
 				return conf, fmt.Errorf("error: Invalid value for maxclients")
 			}
 			conf.maxClients = mc
