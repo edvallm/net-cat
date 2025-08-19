@@ -4,11 +4,14 @@ import "fmt"
 
 const (
 	// ANSI codes
-	ansiReset   = "\033[0m"
-	ansiBold    = "\033[1m"
-	colorBlue   = "\033[34m"
-	colorCyan   = "\033[36m"
-	clearScreen = "\033[3J\033[H\033[2J"
+	ansiReset    = "\033[0m"
+	ansiBold     = "\033[1m"
+	colorRed     = "\033[31m"
+	colorGreen   = "\033[32m"
+	colorBlue    = "\033[34m"
+	colorMagenta = "\033[35m"
+	colorCyan    = "\033[36m"
+	clearScreen  = "\033[3J\033[H\033[2J"
 )
 
 var usableANSIColors = []int{
