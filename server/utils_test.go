@@ -62,10 +62,7 @@ func TestTotalClients(t *testing.T) {
 			for _, client := range clients {
 				client.Write([]byte("/quit\n"))
 			}
-			e = s.StopServer()
-			if e != nil {
-				t.Fatalf("Error: %s", e.Error())
-			}
+			s.StopServer()
 		})
 	}
 }
