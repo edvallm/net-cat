@@ -10,7 +10,7 @@ func printInfo(msg string) {
 }
 
 func getTimestamp() string {
-	return time.Now().Format("2006/01/02 15:04:05")
+	return time.Now().Format("2006-01-02 15:04:05")
 }
 
 // printUsage prints usage instructions.
